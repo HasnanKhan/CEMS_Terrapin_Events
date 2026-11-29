@@ -106,6 +106,12 @@ Apply the current [schema](../lib/schema.sql), then create the `terrapin_rate` l
 
 Next.js selects the request scope and hashes the subject before calling Spring. Both runtimes use the same rolling counters and advisory locks. With the Spring integration enabled, a limiter outage stops the operation before authentication or registration. Schedule the existing cleanup route to remove stale counters outside the request path.
 
+## Stage ingress audit recording
+
+Create the `terrapin_audit` login and apply [the ingress audit grants](sql/audit-grants.sql). Set `CEMS_AUDIT_ENABLED=true`, `CEMS_AUDIT_DB_URL`, and `CEMS_AUDIT_DB_PASSWORD` in Spring. Configure a distinct 64-character lowercase hexadecimal token as `CEMS_AUDIT_SERVICE_TOKEN` on Spring and `SPRING_AUDIT_SERVICE_TOKEN` on Next.js. The preview binding provides `SPRING_AUDIT_BINDING_URL`. Standalone staging uses `SPRING_AUDIT_URL`.
+
+Spring records gateway denials, malformed sign-ins, and rate-limited requests. It attributes a request to an account only when the session matches and is still active. If the standalone audit service cannot persist an entry, Next.js logs the failure and preserves the denial. The existing service transactions continue to record their own audit entries atomically with data changes.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
