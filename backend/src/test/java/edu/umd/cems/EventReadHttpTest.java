@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
@@ -65,20 +66,42 @@ class EventReadHttpTest {
         result(read("organizer", null, ADMIN_ID, ADMIN), "DENIED");
     }
 
+    @Test
+    void exposesVenueCapacityOnlyToAnOrganizerWithAMatchingLiveSession() {
+        assertThat(venues(ORGANIZER_ID, OWNER, null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(venues(ORGANIZER_ID, null, token).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        var choices = venues(ORGANIZER_ID, OWNER, token);
+        assertThat(choices.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(choices.getBody()).anyMatch(venue -> venue.path("id").asInt() == 810001
+                && venue.path("capacity").asInt() == 20);
+        assertThat(venues(ADMIN_ID, ADMIN, token).getBody()).isEmpty();
+        assertThat(venues(ORGANIZER_ID, ADMIN, token).getBody()).isEmpty();
+        assertThat(venues(ORGANIZER_ID, "c3".repeat(32), token).getBody()).isEmpty();
+    }
+
+    private ResponseEntity<JsonNode> venues(int viewer, String hash, String bearer) {
+        var request = new HttpEntity<>(Map.of("id", viewer), headers(hash, bearer));
+        return http.postForEntity("/internal/venues/options", request, JsonNode.class);
+    }
+
     private ResponseEntity<JsonNode> read(String action, Integer id, Integer viewer, String hash) {
         return call(action, id, viewer, hash, token);
     }
 
     private ResponseEntity<JsonNode> call(String action, Integer id, Integer viewer, String hash, String bearer) {
-        var headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        if (bearer != null) headers.setBearerAuth(bearer);
-        if (hash != null) headers.set("X-CEMS-Session-Hash", hash);
         var payload = new HashMap<String, Object>();
         payload.put("action", action);
         if (id != null) payload.put("id", id);
         if (viewer != null) payload.put("viewerId", viewer);
-        return http.postForEntity("/internal/events/read", new HttpEntity<>(payload, headers), JsonNode.class);
+        return http.postForEntity("/internal/events/read", new HttpEntity<>(payload, headers(hash, bearer)), JsonNode.class);
+    }
+
+    private static HttpHeaders headers(String hash, String bearer) {
+        var headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        if (bearer != null) headers.setBearerAuth(bearer);
+        if (hash != null) headers.set("X-CEMS-Session-Hash", hash);
+        return headers;
     }
 
     private static JsonNode result(ResponseEntity<JsonNode> response, String expected) {

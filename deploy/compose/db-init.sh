@@ -36,6 +36,7 @@ where not exists (select 1 from pg_roles where rolname = role_name)
 \i /opt/cems/registration-reads.sql
 \i /opt/cems/event-management-grants.sql
 \i /opt/cems/event-reads.sql
+\i /opt/cems/venue-grants.sql
 \i /opt/cems/notification-grants.sql
 \i /opt/cems/maintenance-grants.sql
 \i /opt/cems/account-administration-grants.sql

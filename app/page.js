@@ -5,7 +5,7 @@ import { eventsPerPage, getEvent, publicEvents } from '../lib/catalog/service.js
 import { approvalOwners, approvalQueue, categories, organizerEvents } from '../lib/event/service.js'
 import { inbox } from '../lib/notification/service.js'
 import { registration, registrations, roster, rosterEvents } from '../lib/registration/service.js'
-import { venues } from '../lib/venue/service.js'
+import { organizerVenueOptions, venues } from '../lib/venue/service.js'
 import { optionalId, Problem } from '../lib/input.js'
 import { springDirectory, SpringCatalogUnavailable } from '../lib/spring-catalog.js'
 import { actionFeedback } from './feedback.js'
@@ -166,8 +166,12 @@ function localInput(date) {
   return `${fields.year}-${fields.month}-${fields.day}T${fields.hour}:${fields.minute}`
 }
 
-async function EventForm({ event }) {
-  const { rows } = await venues()
+async function EventForm({ event, user }) {
+  const result = await readAvailableView(organizerVenueOptions(user))
+  if (result === viewUnavailable || !result.rows.length) {
+    return <Empty title="Venue options unavailable">Refresh the page and try again.</Empty>
+  }
+  const { rows } = result
   return <section className="panel">
     <h2>{event ? 'Edit draft' : 'Create a draft'}</h2>
     <p className="hint">Enter all dates and times in Eastern Time.</p>
@@ -249,7 +253,7 @@ async function EventDetail({ id, user, filters }) {
         </Form>}
       </aside>
     </div>
-    {owner && event.status === 'draft' && <EventForm event={event} />}
+    {owner && event.status === 'draft' && <EventForm event={event} user={user} />}
     {people === viewUnavailable ? <Empty title="Roster temporarily unavailable" /> : people && <RosterTable rows={people.rows} />}
   </>
 }
@@ -304,7 +308,7 @@ async function Organizer({ user, create }) {
     <PageHeading title="Organizer workspace" description="Manage drafts, submissions, and published events.">
       <Link href="/?view=organize&create=1" className="button primary">Create event</Link>
     </PageHeading>
-    {create && <EventForm />}
+    {create && <EventForm user={user} />}
     <EventList rows={rows} empty="You haven’t created any events yet." />
   </>
 }

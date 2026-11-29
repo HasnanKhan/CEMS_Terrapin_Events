@@ -73,8 +73,8 @@ test('reads event details and account-scoped lists through Spring, with dates an
   const server = createServer(async (request, response) => {
     const chunks = []
     for await (const chunk of request) chunks.push(chunk)
-    calls.push({ body: JSON.parse(Buffer.concat(chunks)), session: request.headers['x-cems-session-hash'] })
-    assert.equal(request.url, '/internal/events/read')
+    calls.push({ path: request.url, body: JSON.parse(Buffer.concat(chunks)), session: request.headers['x-cems-session-hash'] })
+    assert.ok(['/internal/events/read', '/internal/venues/options'].includes(request.url))
     assert.equal(request.headers.authorization, 'Bearer ' + token)
     assert.equal(request.headers.cookie, undefined)
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
@@ -91,10 +91,13 @@ test('reads event details and account-scoped lists through Spring, with dates an
     })
   })
   const { organizerEvents, approvalQueue, approvalOwners, visibleEvent } = await import('../lib/event/service.js')
+  const { organizerVenueOptions } = await import('../lib/venue/service.js')
   const user = { id: 21 }
   const eventDate = '2099-01-02T09:00:00-05:00'
   const listed = { id: 17, owner_id: 22, status: 'published', title: 'Fixture event' }
   await runRequest('127.0.0.1', async () => {
+    assert.equal((await organizerVenueOptions(user)).rowCount, 0)
+    assert.equal(calls.length, 0)
     body = { result: 'OK', event: { ...listed, description: 'Sample', category: 'Academic', host: 'Test host',
       venue_id: 1, venue: 'Test venue', capacity: 5, confirmed: 2, waiting: 0,
       starts_at: eventDate, ends_at: eventDate, deadline: eventDate } }
@@ -122,5 +125,10 @@ test('reads event details and account-scoped lists through Spring, with dates an
     await assert.rejects(visibleEvent(17, user), { status: 503 })
     body = { result: 'OK', rows: [{ id: 22, name: 'Test organizer', email: 'test@umd.edu' }] }
     assert.deepEqual((await approvalOwners(user)).rows, body.rows)
+    body = [{ id: 7, name: 'Test venue', capacity: 99 }]
+    assert.deepEqual((await organizerVenueOptions(user)).rows, body)
+    assert.deepEqual(calls.at(-1), { path: '/internal/venues/options', body: { id: 21 }, session: tokenHash(digest) })
+    body = [{ id: 7, name: 'Test venue', capacity: 0 }]
+    await assert.rejects(organizerVenueOptions(user), { status: 503 })
   })
 })
