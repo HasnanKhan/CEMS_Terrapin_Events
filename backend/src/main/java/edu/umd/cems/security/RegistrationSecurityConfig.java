@@ -15,6 +15,6 @@ class RegistrationSecurityConfig {
     @Order(3)
     SecurityFilterChain registrationServiceSecurity(HttpSecurity http,
             @Value("${cems.registration.service-token}") String token) throws Exception {
-        return PrivatePostSecurity.protect(http, "/internal/registration/seat-change", token);
+        return PrivatePostSecurity.protect(http, token, "/internal/registration/seat-change", "/internal/registration/read");
     }
 }

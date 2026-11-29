@@ -23,4 +23,5 @@ where not exists (select 1 from pg_roles where rolname = role_name)
 \i /opt/cems/identity-grants.sql
 \i /opt/cems/approval-grants.sql
 \i /opt/cems/registration-grants.sql
+\i /opt/cems/registration-reads.sql
 SQL

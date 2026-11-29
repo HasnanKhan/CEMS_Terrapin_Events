@@ -19,13 +19,13 @@ import java.security.MessageDigest;
 final class PrivatePostSecurity {
     private PrivatePostSecurity() {}
 
-    static SecurityFilterChain protect(HttpSecurity http, String path, String token) throws Exception {
+    static SecurityFilterChain protect(HttpSecurity http, String token, String... paths) throws Exception {
         if (!token.matches("[0-9a-f]{64}")) {
-            throw new IllegalArgumentException("Configure a 64-character hexadecimal Spring service token for " + path);
+            throw new IllegalArgumentException("Configure a 64-character hexadecimal Spring service token for " + paths[0]);
         }
         byte[] bearer = ("Bearer " + token).getBytes(StandardCharsets.US_ASCII);
         return http
-                .securityMatcher(path)
+                .securityMatcher(paths)
                 .csrf(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -42,7 +42,7 @@ final class PrivatePostSecurity {
                         chain.doFilter(request, response);
                     }
                 }, AuthorizationFilter.class)
-                .authorizeHttpRequests(access -> access.requestMatchers(HttpMethod.POST, path).permitAll().anyRequest().denyAll())
+                .authorizeHttpRequests(access -> access.requestMatchers(HttpMethod.POST, paths).permitAll().anyRequest().denyAll())
                 .build();
     }
 }

@@ -52,6 +52,11 @@ class RegistrationRepository {
                 hash, request.action(), request.id(), request.expectedStatus(), request.capacity(), sourceIp);
     }
 
+    String read(String hash, Integer viewerId, String view, Integer eventId, Integer page) {
+        return db.queryForObject("select cems_registration.read_registrations(?, ?, ?, ?, ?)::text",
+                String.class, hash, viewerId, view, eventId, page);
+    }
+
     @PreDestroy
     void close() {
         pool.close();
