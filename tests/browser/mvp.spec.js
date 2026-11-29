@@ -85,7 +85,7 @@ test('creates and approves a draft, then registers, waitlists, and promotes thro
       await expect(eventLink).toHaveCount(1)
       const fromResults = new URL(await eventLink.getAttribute('href'), search)
       await signUpForEvent(first, fromResults.href, `browser-first-${id}@umd.edu`)
-      if (process.env.TEST_SPRING_AUTH_URL) {
+      if (process.env.TEST_SPRING_AUTH_SERVICE_TOKEN) {
         const db = new pg.Client({ connectionString: testDatabase().href })
         await db.connect()
         try {

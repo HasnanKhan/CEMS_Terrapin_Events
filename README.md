@@ -60,7 +60,7 @@ The prototype uses in-app notifications and sample venues. The [requirements and
 
 ## Spring Boot staging
 
-Spring Boot and Java 21 can serve the Explore listing and venue filters, resolve sessions, process administrator approvals, and handle registration and seat changes in local or staging environments. Enable each service independently and share a staging database with separate runtime roles. Production currently handles workflows through Next.js. [Spring Boot setup](backend/README.md)
+Spring Boot and Java 21 handle MVP workflows in the Docker demo and can be staged as a private Vercel service. Next.js serves the UI and forwards app requests to Spring. PostgreSQL stores accounts, events, registrations and audit records. The public site still uses its current Next.js backend until the Spring deployment is promoted. [Spring Boot setup](backend/README.md)
 
 For the technical demo, run Next.js, two Spring Boot instances, Nginx, and PostgreSQL 16 together. The demo uses local TLS, its own sample data, and generated credentials. [Docker Compose demo](backend/README.md#docker-compose-demo)
 
@@ -84,7 +84,7 @@ npm run build
 npm run test:browser
 ```
 
-GitHub Actions runs Next.js and Spring checks. The Spring browser suite creates a draft in Next.js, publishes it through Spring, and registers through Next.js against the same database. It also tests catalog reads and the catalog outage view. Failed browser runs retain traces for seven days. [Next.js checks](.github/workflows/tests.yml) · [Spring checks](.github/workflows/spring-backend.yml)
+GitHub Actions runs Next.js and Spring checks. The Spring browser suite starts Next.js without database credentials and tests sign-in, event publishing, registration, role visibility, and daily cleanup through Spring. It also tests the catalog outage view. Failed browser runs retain traces for seven days. [Next.js checks](.github/workflows/tests.yml) · [Spring checks](.github/workflows/spring-backend.yml)
 
 See the [load results](docs/load-verification.md) and [security and recovery record](docs/recovery-verification.md) for acceptance evidence.
 

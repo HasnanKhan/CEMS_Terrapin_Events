@@ -56,7 +56,7 @@ If a request fails after it reaches Spring, the form asks the administrator to r
 
 1. In the isolated staging database, create the `terrapin_registration` login with no role memberships and apply [the registration grants](sql/registration-grants.sql) as the database owner. The login can call a guarded database function that checks ownership, roles, and the current session while holding the event lock.
 2. Set `CEMS_REGISTRATION_ENABLED=true`, `CEMS_REGISTRATION_DB_URL`, and `CEMS_REGISTRATION_DB_PASSWORD` on Spring. Generate a separate 64-character lowercase hexadecimal bearer token and set it as `CEMS_REGISTRATION_SERVICE_TOKEN` in Spring and `SPRING_REGISTRATION_SERVICE_TOKEN` in Next.js. Use the same verified JDBC configuration as approval.
-3. For a standalone staging service, set `SPRING_REGISTRATION_URL` to its HTTPS origin. In the Vercel preview, the private binding supplies `SPRING_REGISTRATION_BINDING_URL`, and the Next.js token activates the integration.
+3. For a standalone staging service, set `SPRING_REGISTRATION_URL` to its HTTPS origin. In the Vercel preview, the private binding supplies `SPRING_BACKEND_URL`, and the Next.js token activates the integration.
 
 The Next.js form and REST routes delegate registration, cancellation, and organizer capacity changes to the private Spring endpoint. They retain same-origin checks and request rate limiting. The database function locks the event, keeps cancelled registrations in history, promotes the oldest active waitlist entries, and commits the inbox notifications with the seat change. A missing, expired, or revoked session requires sign-in again.
 
@@ -66,7 +66,7 @@ To roll back the integration, remove `SPRING_REGISTRATION_URL` and `SPRING_REGIS
 
 ## Stage organizer draft management
 
-Create a separate `terrapin_event` login with no role memberships and apply [the organizer draft grants](sql/event-management-grants.sql). Set `CEMS_EVENTS_ENABLED=true`, `CEMS_EVENTS_DB_URL`, and `CEMS_EVENTS_DB_PASSWORD` on Spring. Set a new 64-character lowercase hexadecimal secret as `CEMS_EVENTS_SERVICE_TOKEN` on Spring and `SPRING_EVENTS_SERVICE_TOKEN` on Next.js. The Vercel preview binding supplies `SPRING_EVENTS_BINDING_URL`. Standalone staging uses `SPRING_EVENTS_URL` set to the Spring HTTPS origin.
+Create a separate `terrapin_event` login with no role memberships and apply [the organizer draft grants](sql/event-management-grants.sql). Set `CEMS_EVENTS_ENABLED=true`, `CEMS_EVENTS_DB_URL`, and `CEMS_EVENTS_DB_PASSWORD` on Spring. Set a new 64-character lowercase hexadecimal secret as `CEMS_EVENTS_SERVICE_TOKEN` on Spring and `SPRING_EVENTS_SERVICE_TOKEN` on Next.js. The Vercel preview binding supplies `SPRING_BACKEND_URL`. Standalone staging uses `SPRING_EVENTS_URL` set to the Spring HTTPS origin.
 
 Apply [the event read grants](sql/event-reads.sql) before enabling this feature. Spring serves event details, the organizer workspace, and the approval queue. Guests can read published details. Private views require a matching live session and the appropriate organizer or administrator role.
 
@@ -78,43 +78,43 @@ Remove `SPRING_EVENTS_URL` and `SPRING_EVENTS_SERVICE_TOKEN` and redeploy Next.j
 
 ## Stage notification inbox
 
-Apply [the inbox grants](sql/notification-grants.sql) as the database owner after creating the `terrapin_notification` login. Set `CEMS_INBOX_ENABLED=true`, `CEMS_INBOX_DB_URL`, and `CEMS_INBOX_DB_PASSWORD` on Spring. Store a separate 64-character lowercase hexadecimal secret as `CEMS_INBOX_SERVICE_TOKEN` on Spring and `SPRING_INBOX_SERVICE_TOKEN` on Next.js. The Vercel preview binding supplies `SPRING_INBOX_BINDING_URL`. Standalone staging uses `SPRING_INBOX_URL`.
+Apply [the inbox grants](sql/notification-grants.sql) as the database owner after creating the `terrapin_notification` login. Set `CEMS_INBOX_ENABLED=true`, `CEMS_INBOX_DB_URL`, and `CEMS_INBOX_DB_PASSWORD` on Spring. Store a separate 64-character lowercase hexadecimal secret as `CEMS_INBOX_SERVICE_TOKEN` on Spring and `SPRING_INBOX_SERVICE_TOKEN` on Next.js. The Vercel preview binding supplies `SPRING_BACKEND_URL`. Standalone staging uses `SPRING_INBOX_URL`.
 
 After confirming a seat or promoting a waitlisted attendee, sign in as that attendee and open Inbox. Spring returns the latest 100 messages for the active session's account. To roll back the integration, remove `SPRING_INBOX_URL` and `SPRING_INBOX_SERVICE_TOKEN` from Next.js and redeploy.
 
 ## Stage scheduled cleanup
 
-Create the `terrapin_maintenance` runtime login and apply [the maintenance grants](sql/maintenance-grants.sql) as the database owner. Set `CEMS_MAINTENANCE_ENABLED=true`, `CEMS_MAINTENANCE_DB_URL`, and `CEMS_MAINTENANCE_DB_PASSWORD` on Spring. Set a new 64-character lowercase hexadecimal token as `CEMS_MAINTENANCE_SERVICE_TOKEN` on Spring and `SPRING_MAINTENANCE_SERVICE_TOKEN` on Next.js. Vercel supplies `SPRING_MAINTENANCE_BINDING_URL` when the preview manifest is used. Standalone staging uses `SPRING_MAINTENANCE_URL`.
+Create the `terrapin_maintenance` runtime login and apply [the maintenance grants](sql/maintenance-grants.sql) as the database owner. Set `CEMS_MAINTENANCE_ENABLED=true`, `CEMS_MAINTENANCE_DB_URL`, and `CEMS_MAINTENANCE_DB_PASSWORD` on Spring. Set a new 64-character lowercase hexadecimal token as `CEMS_MAINTENANCE_SERVICE_TOKEN` on Spring and `SPRING_MAINTENANCE_SERVICE_TOKEN` on Next.js. Vercel supplies `SPRING_BACKEND_URL` when the preview manifest is used. Standalone staging uses `SPRING_MAINTENANCE_URL`.
 
 The existing Next.js cron route still checks `CRON_SECRET`. Spring then removes up to 1,000 expired sessions and 1,000 stale rate-limit counters in one transaction, skipping active locks. The separate staging manifest leaves the recurring schedule off. Set a separate Preview `CRON_SECRET` to exercise the staging cron route over HTTPS with disposable rows. The Compose demo generates its own cron secret and supports `./scripts/compose-demo.sh cleanup`.
 
 ## Stage account administration
 
-Create the `terrapin_account_admin` login and apply [the account administration grants](sql/account-administration-grants.sql). Set `CEMS_ACCOUNTS_ENABLED=true`, `CEMS_ACCOUNTS_DB_URL`, and `CEMS_ACCOUNTS_DB_PASSWORD` on Spring. Supply a separate 64-character lowercase hexadecimal token as `CEMS_ACCOUNTS_SERVICE_TOKEN` on Spring and `SPRING_ACCOUNTS_SERVICE_TOKEN` on Next.js. Vercel supplies `SPRING_ACCOUNTS_BINDING_URL`. Standalone staging uses `SPRING_ACCOUNTS_URL`.
+Create the `terrapin_account_admin` login and apply [the account administration grants](sql/account-administration-grants.sql). Set `CEMS_ACCOUNTS_ENABLED=true`, `CEMS_ACCOUNTS_DB_URL`, and `CEMS_ACCOUNTS_DB_PASSWORD` on Spring. Supply a separate 64-character lowercase hexadecimal token as `CEMS_ACCOUNTS_SERVICE_TOKEN` on Spring and `SPRING_ACCOUNTS_SERVICE_TOKEN` on Next.js. Vercel supplies `SPRING_BACKEND_URL`. Standalone staging uses `SPRING_ACCOUNTS_URL`.
 
 The system administrator can view the account directory, update roles, and activate or deactivate accounts through Spring. Deactivation revokes existing sessions. The same database lock protects the last active system administrator during the migration. For rollback, remove the Next.js account service settings and redeploy.
 
 ## Stage authentication
 
-Create the `terrapin_auth` login with no role memberships and apply [the authentication grants](sql/authentication-grants.sql) as the database owner. This credential can read an individual account's password hash and issue sessions through the authentication functions. Store it only with Spring's authentication service. Set `CEMS_AUTH_ENABLED=true`, `CEMS_AUTH_DB_URL`, and `CEMS_AUTH_DB_PASSWORD` in Spring. Set a separate 64-character lowercase hexadecimal token as `CEMS_AUTH_SERVICE_TOKEN` on Spring and `SPRING_AUTH_SERVICE_TOKEN` on Next.js. The preview binding provides `SPRING_AUTH_BINDING_URL`. Standalone staging uses `SPRING_AUTH_URL`.
+Create the `terrapin_auth` login with no role memberships and apply [the authentication grants](sql/authentication-grants.sql) as the database owner. This credential can read an individual account's password hash and issue sessions through the authentication functions. Store it only with Spring's authentication service. Set `CEMS_AUTH_ENABLED=true`, `CEMS_AUTH_DB_URL`, and `CEMS_AUTH_DB_PASSWORD` in Spring. Set a separate 64-character lowercase hexadecimal token as `CEMS_AUTH_SERVICE_TOKEN` on Spring and `SPRING_AUTH_SERVICE_TOKEN` on Next.js. The preview binding provides `SPRING_BACKEND_URL`. Standalone staging uses `SPRING_AUTH_URL`.
 
 Next.js rate-limits incoming authentication requests and sets the browser cookie. Spring verifies existing Argon2id and legacy scrypt passwords, upgrades legacy hashes on successful sign-in, and issues or revokes sessions in PostgreSQL. Set `SELF_SIGNUP_ENABLED` consistently on both services. To roll back, remove the Next.js authentication settings and redeploy. The credential hashes and session cookies work with either service.
 
 ## Stage request throttling
 
-Apply the current [schema](../lib/schema.sql), then create the `terrapin_rate` login and apply [the rate limit grants](sql/rate-limit-grants.sql). Set `CEMS_RATE_ENABLED=true`, `CEMS_RATE_DB_URL`, and `CEMS_RATE_DB_PASSWORD` in Spring. Configure a distinct 64-character lowercase hexadecimal token as `CEMS_RATE_SERVICE_TOKEN` on Spring and `SPRING_RATE_SERVICE_TOKEN` on Next.js. The preview binding sets `SPRING_RATE_BINDING_URL`. Standalone staging uses `SPRING_RATE_URL`.
+Apply the current [schema](../lib/schema.sql), then create the `terrapin_rate` login and apply [the rate limit grants](sql/rate-limit-grants.sql). Set `CEMS_RATE_ENABLED=true`, `CEMS_RATE_DB_URL`, and `CEMS_RATE_DB_PASSWORD` in Spring. Configure a distinct 64-character lowercase hexadecimal token as `CEMS_RATE_SERVICE_TOKEN` on Spring and `SPRING_RATE_SERVICE_TOKEN` on Next.js. The preview binding sets `SPRING_BACKEND_URL`. Standalone staging uses `SPRING_RATE_URL`.
 
 Next.js selects the request scope and hashes the subject before calling Spring. Both runtimes use the same rolling counters and advisory locks. With the Spring integration enabled, a limiter outage stops the operation before authentication or registration. Schedule the existing cleanup route to remove stale counters outside the request path.
 
 ## Stage ingress audit recording
 
-Create the `terrapin_audit` login and apply [the ingress audit grants](sql/audit-grants.sql). Set `CEMS_AUDIT_ENABLED=true`, `CEMS_AUDIT_DB_URL`, and `CEMS_AUDIT_DB_PASSWORD` in Spring. Configure a distinct 64-character lowercase hexadecimal token as `CEMS_AUDIT_SERVICE_TOKEN` on Spring and `SPRING_AUDIT_SERVICE_TOKEN` on Next.js. The preview binding provides `SPRING_AUDIT_BINDING_URL`. Standalone staging uses `SPRING_AUDIT_URL`.
+Create the `terrapin_audit` login and apply [the ingress audit grants](sql/audit-grants.sql). Set `CEMS_AUDIT_ENABLED=true`, `CEMS_AUDIT_DB_URL`, and `CEMS_AUDIT_DB_PASSWORD` in Spring. Configure a distinct 64-character lowercase hexadecimal token as `CEMS_AUDIT_SERVICE_TOKEN` on Spring and `SPRING_AUDIT_SERVICE_TOKEN` on Next.js. The preview binding provides `SPRING_BACKEND_URL`. Standalone staging uses `SPRING_AUDIT_URL`.
 
 Spring records gateway denials, malformed sign-ins, and rate-limited requests. It attributes a request to an account only when the session matches and is still active. If the standalone audit service cannot persist an entry, Next.js logs the failure and preserves the denial. The existing service transactions continue to record their own audit entries atomically with data changes.
 
 ## Docker Compose demo
 
-The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
+The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends app requests through the private gateway to either Spring instance. Next.js has no database credentials and does not join the data network. Only Nginx binds to loopback host ports.
 
 With Docker Desktop or Docker Engine and Compose running, use the repository root:
 
@@ -128,19 +128,18 @@ Open [the local demo](https://localhost:8443). For a trusted browser connection,
 
 Use the generated coordinator login to create a draft, submit it, and approve it. Then sign out and create a fictional student account to register for the event. The stack seeds four published sample events. The database volume retains local data on subsequent starts.
 
-The verification script checks Next.js health, confirms both Spring instances serve Nginx readiness requests, stops one instance, and verifies the other continues to respond. It restarts the stopped instance and checks that both rejoin. The stack also enables Spring-backed approvals, registration, cancellation, and seat management.
+The verification script checks Spring readiness through Next.js and exercises registration's origin and anonymous-access checks through Nginx. It then stops one of the two Spring instances, checks that the other keeps serving requests, and verifies that both rejoin after restart.
 
 Run `./scripts/compose-demo.sh down` to stop the stack and keep the data. Keep `deploy/compose/.local/` with its database volume. The first startup generates the passwords stored there and uses them to initialize the volume.
 
 ## Vercel Spring preview
 
-Use a dedicated Vercel project with Deployment Protection and an empty Neon staging database. The [preview configuration](../deploy/vercel/spring-preview.json) runs Next.js and the Spring Docker image as Vercel Services. The public route goes to Next.js. A private binding injects `SPRING_APPROVAL_URL` at runtime so Spring can check the forwarded service bearer and administrator session. The preview omits the production cleanup schedule.
+Use a dedicated Vercel project with Deployment Protection and an isolated Neon staging database. Enable the Services framework in that project. The [preview configuration](../deploy/vercel/spring-preview.json) builds Next.js and the Spring Docker image and routes public requests to Next.js. The private binding injects `SPRING_BACKEND_URL` at runtime.
 
-1. Apply the app schema and runtime, catalog, and approval grants to the staging database. Give each app connection its own runtime login. Seed fictional organizer, administrator, and attendee access as needed for the demo.
-2. In the dedicated Vercel project's **Preview** settings, configure `DATABASE_URL` for the Next.js runtime login. Set `PORT=8080` for the Spring container. Supply `CEMS_DB_URL`, `CEMS_DB_USER`, and `CEMS_DB_PASSWORD` for catalog and readiness, and `CEMS_APPROVAL_ENABLED=true`, `CEMS_APPROVAL_DB_URL`, and `CEMS_APPROVAL_DB_PASSWORD` for publishing. For Neon connections, use a JDBC URL with `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` to verify the host with the JVM trust store.
-3. Store the same generated 64-character hexadecimal secret in `CEMS_APPROVAL_SERVICE_TOKEN` and `SPRING_APPROVAL_SERVICE_TOKEN` as Preview secrets. Vercel supplies the URL through the binding.
-4. Provision the Preview registration database login, grants, and environment settings as described above before activating the registration binding.
-5. Deploy a committed snapshot from the repository root. This stages the alternate manifest in a temporary directory. A new Vercel project requires a first deployment before its Preview target is available. Initialize that dedicated project with a static page if needed.
+1. Apply [the app schema](../lib/schema.sql) and all the Spring grants listed in [Spring CI](../.github/workflows/spring-backend.yml) to the same staging database. Create the separate runtime logins described above. Use a direct owner connection for setup and seed fictional accounts on staging.
+2. In the dedicated project's **Preview** environment, set `PORT=8080` and the Spring JDBC URLs, database role passwords, and feature settings listed above. Store database passwords, service tokens and the preview `CRON_SECRET` as encrypted variables. For Neon use a JDBC URL with `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`.
+3. Set both copies of each service token and match `SELF_SIGNUP_ENABLED` across services. The shared binding supplies the origin for the catalog and authenticated services. The full Spring configuration runs Next.js without `DATABASE_URL`.
+4. Deploy a committed snapshot with the preview configuration. A fresh Vercel project needs an initial deployment before its Preview environment is available.
 
 ```sh
 preview_dir=$(mktemp -d)
@@ -149,14 +148,22 @@ cp "$preview_dir/deploy/vercel/spring-preview.json" "$preview_dir/vercel.json"
 (cd "$preview_dir" && vercel deploy --project terrapin-spring-preview --environment preview)
 ```
 
-Verify in the browser by submitting a draft, clicking **Approve and publish** as an administrator, and registering as an attendee. A healthy Next.js response at `/api/health` checks the Node database connection. The approval flow exercises the Spring service binding and its separate database login. Refresh the event before retrying a timed-out approval.
+Check `/api/health` for Spring readiness. Verify moderator and student sign-in, draft submission and approval, registration, waitlist promotion, account changes, and authenticated cleanup. A public request to a Spring internal path should return no service data.
+
+### Production rollout
+
+The [production configuration](../deploy/vercel/spring-production.json) adds the existing daily cleanup schedule. After the protected preview passes, apply the same grants to the existing production database and configure production-only runtime credentials.
+
+Build a candidate with `vercel deploy --prod --skip-domain` using the production manifest in a committed snapshot. Run the workflow checks against the candidate, then use `vercel promote <deployment-id>`. Retain the previous deployment for rollback. The database schema, password hashes, and session cookies remain compatible. [Vercel staged deployments](https://vercel.com/docs/cli/deploying-from-cli#deploying-a-staged-production-build)
+
+Coordinate the subsequent Git-based releases with the rollout. The root `vercel.json` still describes the current live Next.js deployment. Adopt the Services manifest at the root when Git-based production releases move to Spring, or run releases consistently with the alternate manifest.
 
 ## Verify
 
-Create a fresh disposable PostgreSQL database with the schema and the catalog, identity, approval, registration, event, and inbox logins and grants above. Apply the test fixtures in the order shown in the [Spring CI workflow](../.github/workflows/spring-backend.yml). Create a second disposable database named `terrapin_maintenance_test` with the schema, maintenance login, and its grants. Give the cleanup test the JDBC URL of that database.
+Create a fresh disposable PostgreSQL database with the schema and the runtime logins and grants above. Apply the test fixtures in the order shown in the [Spring CI workflow](../.github/workflows/spring-backend.yml). Create a second disposable database named `terrapin_maintenance_test` with the schema, maintenance login, and its grants. Give the cleanup test the JDBC URL of that database.
 
 Run `./mvnw clean verify` from `backend` with the configured database connections and service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. CI runs these checks on PostgreSQL 16.
 
 JaCoCo enforces 80% aggregate Java source line coverage across the Maven test run, including PostgreSQL integration tests. A line is covered when the tests execute an instruction mapped to it. Branch coverage appears in the report. Open `target/site/jacoco/index.html` locally or download the `spring-coverage` artifact from GitHub Actions for the HTML and XML reports.
 
-The Spring CI workflow runs Chromium against both services. The first test uses a separate Next.js database to verify that Explore gets its results from Spring. The shared-database browser run exercises Java-backed session resolution and publishing, event registration, account access, and roster API behavior. The final check stops Spring and verifies the directory's outage message. Failed browser runs retain traces and the Spring process log for seven days. Node and browser fixtures require plain loopback database URLs.
+The Spring CI workflow runs Chromium against both services. The first test uses a separate Next.js database to verify that Explore gets its results from Spring. The full-stack browser run starts Next.js without a database connection and exercises Spring-backed login, approvals, registration, account access, roster APIs, and cleanup. The final check stops Spring and verifies the directory's outage message. Failed browser runs retain traces and the Spring process log for seven days. Node and browser fixtures require plain loopback database URLs.

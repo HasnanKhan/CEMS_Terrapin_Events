@@ -22,6 +22,15 @@ export function routeId(value) {
   return id
 }
 
+export function sameOrigin(request) {
+  const expected = new URL(process.env.APP_ORIGIN || request.url)
+  if (process.env.APP_ORIGIN &&
+      (!['https:', 'http:'].includes(expected.protocol) || expected.href !== expected.origin + '/')) {
+    throw new Error('APP_ORIGIN must be a web origin')
+  }
+  return request.headers.get('origin') === expected.origin
+}
+
 export function apiFailure(request, error) {
   if (error instanceof Problem) return apiError(request, error.status, error.code, error.message)
 

@@ -10,55 +10,7 @@
           "type": "service",
           "service": "spring",
           "format": "url",
-          "env": "SPRING_APPROVAL_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_REGISTRATION_BINDING_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_EVENTS_BINDING_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_INBOX_BINDING_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_MAINTENANCE_BINDING_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_ACCOUNTS_BINDING_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_AUTH_BINDING_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_RATE_BINDING_URL"
-        },
-        {
-          "type": "service",
-          "service": "spring",
-          "format": "url",
-          "env": "SPRING_AUDIT_BINDING_URL"
+          "env": "SPRING_BACKEND_URL"
         }
       ]
     },
@@ -69,6 +21,11 @@
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": { "service": "frontend" } }
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
   ]
 }

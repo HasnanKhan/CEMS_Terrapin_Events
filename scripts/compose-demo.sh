@@ -83,6 +83,16 @@ case "${1:-}" in
         url=https://localhost:8443
         curl --fail --silent --show-error --max-time 12 --cacert "$ca" "$url/api/health"
         printf '\n'
+        registration_status() {
+            curl --silent --show-error --max-time 12 --cacert "$ca" --output /dev/null \
+                --write-out '%{http_code}' --request POST --header "Origin: $1" \
+                "$url/api/events/1/registrations"
+        }
+        if [[ "$(registration_status "$url")" != 401 || "$(registration_status 'https://untrusted.invalid')" != 403 ]]; then
+            printf 'Expected REST registration to require a session and reject foreign origins\n' >&2
+            exit 1
+        fi
+        printf 'REST registration passed origin and anonymous-access checks\n'
         upstream() {
             curl --fail --silent --show-error --max-time 12 --cacert "$ca" -D - -o /dev/null "$url/_demo/spring-ready" \
                 | awk 'tolower($1) == "x-cems-demo-upstream:" {gsub(/\r/, ""); print $NF}'
