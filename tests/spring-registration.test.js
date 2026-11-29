@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { register } from 'node:module'
 import test from 'node:test'
+import { tokenHash } from '../lib/password.js'
 import { springRegistrationEnabled, springRegistrationRead, springSeatChange } from '../lib/spring-registration.js'
-import { runRequest } from './support/request.js'
+import { cookies, runRequest } from './support/request.js'
 
 register('./support/resolve.js', import.meta.url)
 
@@ -144,4 +145,37 @@ test('maps authorized reads, preserves dates, and keeps denial distinct from an 
   assert.equal(await springRegistrationRead({ view: 'roster', eventId: 12 }, digest), null)
   status = 503
   await assert.rejects(springRegistrationRead({ view: 'mine' }, digest), { status: 503, code: 'SERVICE_UNAVAILABLE' })
+})
+
+test('uses the signed-in account and preserves the repository interfaces for protected views', async t => {
+  const { registration, registrations, roster, rosterEvents } = await import('../lib/registration/service.js')
+  const session = 'ef'.repeat(32)
+  const time = '2026-11-28T18:00:00+00:00'
+  const calls = []
+  await serverFor(t, async (request, response) => {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    const payload = JSON.parse(Buffer.concat(chunks))
+    calls.push(payload)
+    assert.equal(request.headers['x-cems-session-hash'], tokenHash(session))
+    const event = { id: 12, title: 'Workshop', starts_at: time, status: 'published' }
+    const rows = payload.view === 'roster' ? []
+      : [{ ...event, ends_at: time, created_at: time, deadline: time }]
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ result: 'OK', event, rows }))
+  })
+
+  const administrator = { id: 47, roles: ['attendee', 'administrator'] }
+  await runRequest('127.0.0.1', async () => {
+    cookies().set('terrapin_session', session)
+    assert.equal((await registrations(administrator)).rowCount, 1)
+    assert.equal((await registration(administrator, 12)).rows[0].ends_at.toISOString(), new Date(time).toISOString())
+    assert.equal((await rosterEvents(administrator, 2)).rowCount, 1)
+    assert.equal((await roster(12, administrator)).event.id, 12)
+  })
+  assert.deepEqual(calls, [
+    { view: 'mine', viewerId: 47 },
+    { view: 'mine-for-event', eventId: 12, viewerId: 47 },
+    { view: 'roster-list', page: 2, viewerId: 47 },
+    { view: 'roster', eventId: 12, viewerId: 47 }
+  ])
 })
