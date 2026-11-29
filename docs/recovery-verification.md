@@ -49,6 +49,29 @@ Neon documents a six-hour point-in-time history window with a 1 GB history limit
 
 For a local file-level repeat, start a fresh isolated PostgreSQL cluster using the same server major version, apply `lib/schema.sql`, load fictional records across the affected tables, and apply `lib/runtime-grants.sql` to a new restricted login. Record the committed rows and verify that no test connects to a remote host. Shut down the source cleanly, archive its data directory, extract into a new empty directory, and start the restored copy on loopback. Compare row values, test a fresh identity insert in a rolled-back transaction, and check the restricted login against the recovered audit and registration tables. Keep fixture credentials and archives out of the repository.
 
+## Scheduled logical backups
+
+The [backup workflow](../.github/workflows/db-backup.yml) runs daily at 05:27 UTC when enabled. It streams a PostgreSQL custom archive into age and uploads the encrypted file to a private S3 prefix. To activate it, configure the `database-backup` GitHub environment for `main` and set these values.
+
+| Setting | Scope and purpose |
+| --- | --- |
+| `BACKUP_DATABASE_URL` | Environment secret. Use a dedicated read-only backup login with a direct Neon connection and full TLS certificate verification. Verify that it can dump every application schema. |
+| `BACKUP_AGE_RECIPIENT` | Environment variable. Use a native age public recipient and keep the private identity with the restore operators. |
+| `AWS_BACKUP_ROLE_ARN`, `AWS_BACKUP_REGION`, `BACKUP_S3_BUCKET` | Environment variables. Use a private bucket with public access blocked and a retention lifecycle. Scope the GitHub OIDC role to the repository’s `database-backup` environment and allow uploads only to the `terrapin/` prefix. |
+| `DB_BACKUP_ENABLED` | Repository variable. Set to `true` once the environment and storage are ready. |
+
+Run the workflow manually to verify an upload. Use a separate restore identity to fetch that object. The workflow dumps with PostgreSQL 18 tools. Restore to a fresh PostgreSQL 18 or newer server, pre-create the runtime roles, and verify record counts, schema, grants, and application flows.
+
+```sh
+set -o pipefail
+age --decrypt --identity /secure/path/to/identity.txt backup.dump.age |
+  pg_restore --exit-on-error --single-transaction --no-owner --no-password --dbname "$RESTORE_DATABASE_URL"
+```
+
+Set `RESTORE_DATABASE_URL` to an empty database on an isolated server before running the command. Track the first successful archived backup and restore before claiming daily production coverage.
+
+On November 29, 2026, the containerized backup script encrypted a disposable PostgreSQL 18 database. Decryption and restore recovered the fictional account, event indexes, and the restricted runtime role’s grants. A connection failure produced no archive or partial file. The scheduled production upload still needs an approved bucket, role, and backup identity.
+
 ## Production database access
 
 On November 19, 2026, Vercel Production moved to a dedicated pooled `terrapin_runtime` secret and dropped the direct migration connection from its environment. The isolated credential change was applied by rebuilding the last ready release. Live readiness, sign-in, the protected Approvals view, and sign-out passed after the cutover. The existing Preview variables retained their original scope and values. Isolating Preview database access is a separate follow-up.

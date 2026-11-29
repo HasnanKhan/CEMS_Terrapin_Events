@@ -1,0 +1,53 @@
+name: Encrypted database backup
+
+on:
+  schedule:
+    - cron: '27 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: production-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main' && vars.DB_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: database-backup
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build PostgreSQL and age tooling
+        run: docker build --tag terrapin-db-backup deploy/backup
+      - name: Create encrypted archive
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/terrapin-backup"
+          docker run --rm --read-only --user "$(id -u):$(id -g)" \
+            --env BACKUP_DATABASE_URL --env BACKUP_AGE_RECIPIENT \
+            --env PGSSLMODE=verify-full --env PGSSLROOTCERT=system \
+            --volume "$PWD/scripts/create-db-backup.sh:/run/create-db-backup.sh:ro" \
+            --volume "$RUNNER_TEMP/terrapin-backup:/out" \
+            --entrypoint bash terrapin-db-backup /run/create-db-backup.sh /out/terrapin.dump.age
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_BACKUP_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_BACKUP_REGION }}
+      - name: Upload encrypted archive to private S3
+        env:
+          BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+        run: |
+          : "${BACKUP_S3_BUCKET:?Set the approved private backup bucket}"
+          object="terrapin/$(date -u +%F)/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.dump.age"
+          aws s3 cp --only-show-errors "$RUNNER_TEMP/terrapin-backup/terrapin.dump.age" "s3://${BACKUP_S3_BUCKET}/${object}"
+          printf 'Uploaded encrypted backup %s\n' "$object"
+      - name: Remove the runner copy
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/terrapin-backup/terrapin.dump.age"
