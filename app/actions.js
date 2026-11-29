@@ -58,6 +58,9 @@ export async function submit(action, target, destination, previous, form) {
       }
     }
   } catch (error) {
+    if (error instanceof Problem && error.code === 'SERVICE_UNAVAILABLE' && ['register', 'cancel', 'capacity'].includes(action)) {
+      return { error: 'Could not be confirmed. Refresh the event or My Events to check the result.' }
+    }
     if (error instanceof Problem) return { error: error.message }
     console.error('Terrapin Events action failed', error.code ?? error.name)
     return { error: 'Something went wrong. Please try again.' }

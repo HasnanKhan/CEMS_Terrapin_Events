@@ -11,6 +11,12 @@
           "service": "spring",
           "format": "url",
           "env": "SPRING_APPROVAL_URL"
+        },
+        {
+          "type": "service",
+          "service": "spring",
+          "format": "url",
+          "env": "SPRING_REGISTRATION_BINDING_URL"
         }
       ]
     },
