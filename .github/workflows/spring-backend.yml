@@ -89,7 +89,7 @@ jobs:
             printf "CREATE ROLE terrapin_account_admin LOGIN PASSWORD 'terrapin_account_admin_test';\n"
             printf "CREATE ROLE terrapin_auth LOGIN PASSWORD 'terrapin_auth_test';\n"
             cat backend/sql/catalog-grants.sql backend/sql/identity-grants.sql backend/sql/approval-grants.sql \
-              backend/sql/registration-grants.sql backend/sql/registration-reads.sql backend/sql/event-management-grants.sql backend/sql/event-reads.sql \
+              backend/sql/registration-grants.sql backend/sql/registration-reads.sql backend/sql/event-management-grants.sql backend/sql/event-reads.sql backend/sql/venue-grants.sql \
               backend/sql/notification-grants.sql backend/sql/account-administration-grants.sql backend/sql/authentication-grants.sql \
               backend/src/test/resources/catalog-fixtures.sql backend/src/test/resources/session-fixtures.sql \
               backend/src/test/resources/approval-fixtures.sql backend/src/test/resources/registration-fixtures.sql \

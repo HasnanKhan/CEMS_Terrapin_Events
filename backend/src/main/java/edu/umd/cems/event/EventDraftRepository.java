@@ -1,19 +1,16 @@
 package edu.umd.cems.event;
 
-import edu.umd.cems.db.RestrictedPostgres;
-import jakarta.annotation.PreDestroy;
-import org.springframework.beans.factory.annotation.Value;
+import edu.umd.cems.db.OrganizerPostgres;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @ConditionalOnProperty(name = "cems.events.enabled", havingValue = "true")
 class EventDraftRepository {
-    private final RestrictedPostgres database;
+    private final OrganizerPostgres database;
 
-    EventDraftRepository(@Value("${cems.events.db-url}") String url,
-                         @Value("${cems.events.db-password}") String password) {
-        database = new RestrictedPostgres(url, "terrapin_event", password);
+    EventDraftRepository(OrganizerPostgres database) {
+        this.database = database;
     }
 
     EventService.Decision manage(String hash, String action, Integer id, String draft, String sourceIp) {
@@ -27,10 +24,5 @@ class EventDraftRepository {
     String read(String action, Integer id, Integer viewer, String hash) {
         return database.jdbc().queryForObject("select cems_event.read_events(?, ?, ?, ?)::text",
                 String.class, action, id, viewer, hash);
-    }
-
-    @PreDestroy
-    void close() {
-        database.close();
     }
 }

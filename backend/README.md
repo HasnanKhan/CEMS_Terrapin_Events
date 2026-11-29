@@ -70,6 +70,8 @@ Create a separate `terrapin_event` login with no role memberships and apply [the
 
 Apply [the event read grants](sql/event-reads.sql) before enabling this feature. Spring serves event details, the organizer workspace, and the approval queue. Guests can read published details. Private views require a matching live session and the appropriate organizer or administrator role.
 
+Apply [the venue grants](sql/venue-grants.sql) for the organizer's venue selector. It uses the same protected Spring connection and checks current organizer access. Draft creation and capacity updates validate the selected venue limit in PostgreSQL.
+
 Spring accepts organizer draft creation, draft edits, and submission. The event transaction checks the live organizer session, ownership, venue capacity, and Eastern calendar times. The organizer account lock serializes submissions at the five-pending limit. The organizer workspace and approval queue continue to display the same stored state.
 
 Remove `SPRING_EVENTS_URL` and `SPRING_EVENTS_SERVICE_TOKEN` and redeploy Next.js to use its organizer writes again.
