@@ -536,6 +536,7 @@ test('prototype workflows with PostgreSQL', { skip: !process.env.TEST_DATABASE_U
         from notifications where event_id=$1 order by id`, [eventId])
       const title = 'Test event ' + marker
       assert.deepEqual(rows.map(row => [row.kind, row.account_id, row.message]), [
+        ['approved', organizer.id, `Your event ${title} was approved and published.`],
         ['confirmed', confirmed.id, `You’re registered for ${title}.`],
         ...waiting.map((user, index) => ['waitlisted', user.id, `You joined the waitlist for ${title} at position ${index + 1}.`]),
         ['promoted', waiting[0].id, `A seat opened for ${title}. You’re confirmed.`],
