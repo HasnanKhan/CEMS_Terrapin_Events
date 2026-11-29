@@ -396,7 +396,9 @@ async function Inbox({ user }) {
 }
 
 async function Accounts({ user }) {
-  const { rows } = await accountDirectory(user)
+  const result = await readAvailableView(accountDirectory(user))
+  if (result === viewUnavailable) return <Empty title="Accounts temporarily unavailable" heading="h1">Try again in a moment.</Empty>
+  const { rows } = result
   return <><PageHeading title="Accounts" description="Manage access and account status for course demo users." />
     <div className="account-grid">{rows.map(account => <section className="panel" key={account.id}>
       <h2>{account.name}</h2><p>{account.email}</p>
