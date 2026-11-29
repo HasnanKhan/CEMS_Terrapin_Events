@@ -198,7 +198,8 @@ function readAvailableView(promise) {
 }
 
 async function EventDetail({ id, user, filters }) {
-  const event = await getEvent(id,user)
+  const event = await readAvailableView(getEvent(id,user))
+  if (event === viewUnavailable) return <Empty title="Event temporarily unavailable" heading="h1">Try again in a moment.</Empty>
   if (!event) return <Empty title="Event unavailable" heading="h1">Check the event link or your access.</Empty>
   const owner = has(user,'organizer') && user.id === event.owner_id
   const administrator = has(user,'administrator')
@@ -296,7 +297,9 @@ async function Rosters({ user, id, page }) {
 }
 
 async function Organizer({ user, create }) {
-  const { rows } = await organizerEvents(user)
+  const result = await readAvailableView(organizerEvents(user))
+  if (result === viewUnavailable) return <Empty title="Organizer workspace temporarily unavailable" heading="h1">Try again in a moment.</Empty>
+  const { rows } = result
   return <>
     <PageHeading title="Organizer workspace" description="Manage drafts, submissions, and published events.">
       <Link href="/?view=organize&create=1" className="button primary">Create event</Link>
@@ -313,13 +316,17 @@ function PageHeading({ title, description, children }) {
 function EventList({ rows, empty, queue = false }) {
   return rows.length ? <ul className="rows">{rows.map(event => <li key={event.id} className="row">
     <div><Link href={eventPath(event.id)} className="row-title">{event.title}</Link>
-      <p>{queue ? `Submitted ${dateText(event.submitted_at)} ET · ${event.organizer}` : `${dateText(event.starts_at)} ET · ${event.venue}`}</p></div>
+      <p>{queue ? `${event.submitted_at ? 'Submitted ' + dateText(event.submitted_at) + ' ET' : 'Submission time unavailable'} · ${event.organizer}`
+        : `${dateText(event.starts_at)} ET · ${event.venue}`}</p></div>
     <Badge status={event.status} />
   </li>)}</ul> : <Empty title={empty} />
 }
 
 async function Queue({ user, owner }) {
-  const [list, owners] = await Promise.all([approvalQueue(user, owner), approvalOwners(user)])
+  const [list, owners] = await Promise.all([readAvailableView(approvalQueue(user, owner)), readAvailableView(approvalOwners(user))])
+  if (list === viewUnavailable || owners === viewUnavailable) {
+    return <Empty title="Approval queue temporarily unavailable" heading="h1">Try again in a moment.</Empty>
+  }
   return <><PageHeading title="Approval queue" description="Review submissions in the order they were received.">
       <Link className="button quiet" href={rosterPath()}>Event rosters</Link>
     </PageHeading>

@@ -68,6 +68,8 @@ To roll back the integration, remove `SPRING_REGISTRATION_URL` and `SPRING_REGIS
 
 Create a separate `terrapin_event` login with no role memberships and apply [the organizer draft grants](sql/event-management-grants.sql). Set `CEMS_EVENTS_ENABLED=true`, `CEMS_EVENTS_DB_URL`, and `CEMS_EVENTS_DB_PASSWORD` on Spring. Set a new 64-character lowercase hexadecimal secret as `CEMS_EVENTS_SERVICE_TOKEN` on Spring and `SPRING_EVENTS_SERVICE_TOKEN` on Next.js. The Vercel preview binding supplies `SPRING_EVENTS_BINDING_URL`. Standalone staging uses `SPRING_EVENTS_URL` set to the Spring HTTPS origin.
 
+Apply [the event read grants](sql/event-reads.sql) before enabling this feature. Spring serves event details, the organizer workspace, and the approval queue. Guests can read published details. Private views require a matching live session and the appropriate organizer or administrator role.
+
 Spring accepts organizer draft creation, draft edits, and submission. The event transaction checks the live organizer session, ownership, venue capacity, and Eastern calendar times. The organizer account lock serializes submissions at the five-pending limit. The organizer workspace and approval queue continue to display the same stored state.
 
 Remove `SPRING_EVENTS_URL` and `SPRING_EVENTS_SERVICE_TOKEN` and redeploy Next.js to use its organizer writes again.
