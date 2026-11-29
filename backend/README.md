@@ -90,6 +90,12 @@ Create the `terrapin_account_admin` login and apply [the account administration 
 
 The system administrator can view the account directory, update roles, and activate or deactivate accounts through Spring. Deactivation revokes existing sessions. The same database lock protects the last active system administrator during the migration. For rollback, remove the Next.js account service settings and redeploy.
 
+## Stage authentication
+
+Create the `terrapin_auth` login with no role memberships and apply [the authentication grants](sql/authentication-grants.sql) as the database owner. This credential can read an individual account's password hash and issue sessions through the authentication functions. Store it only with Spring's authentication service. Set `CEMS_AUTH_ENABLED=true`, `CEMS_AUTH_DB_URL`, and `CEMS_AUTH_DB_PASSWORD` in Spring. Set a separate 64-character lowercase hexadecimal token as `CEMS_AUTH_SERVICE_TOKEN` on Spring and `SPRING_AUTH_SERVICE_TOKEN` on Next.js. The preview binding provides `SPRING_AUTH_BINDING_URL`. Standalone staging uses `SPRING_AUTH_URL`.
+
+Next.js rate-limits incoming authentication requests and sets the browser cookie. Spring verifies existing Argon2id and legacy scrypt passwords, upgrades legacy hashes on successful sign-in, and issues or revokes sessions in PostgreSQL. Set `SELF_SIGNUP_ENABLED` consistently on both services. To roll back, remove the Next.js authentication settings and redeploy. The credential hashes and session cookies work with either service.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.

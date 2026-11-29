@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
+import { verifyPassword } from '../../lib/password.js'
 import { testDatabase } from '../support/database.js'
 import { signIn } from './sign-in.js'
 
@@ -84,6 +85,17 @@ test('creates and approves a draft, then registers, waitlists, and promotes thro
       await expect(eventLink).toHaveCount(1)
       const fromResults = new URL(await eventLink.getAttribute('href'), search)
       await signUpForEvent(first, fromResults.href, `browser-first-${id}@umd.edu`)
+      if (process.env.TEST_SPRING_AUTH_URL) {
+        const db = new pg.Client({ connectionString: testDatabase().href })
+        await db.connect()
+        try {
+          const { rows: [account] } = await db.query('select password_hash from accounts where email=$1',
+            [`browser-first-${id}@umd.edu`])
+          expect(await verifyPassword(password, account.password_hash)).toBe(true)
+        } finally {
+          await db.end()
+        }
+      }
       await expect(first.getByRole('heading', { name: title })).toBeVisible()
       await expect(first.getByText('Academic', { exact: true })).toBeVisible()
       await expect(first.getByText('Hosted by Browser Test')).toBeVisible()
