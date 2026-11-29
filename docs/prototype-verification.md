@@ -248,7 +248,7 @@ The major patterns demonstrated are repository, controller/service separation, S
 | Source, backend, configuration, and README | [Public GitHub repository](https://github.com/HasnanKhan/CEMS_Terrapin_Events) · [Repository map](../README.md#repository-map) |
 | Traceability and test evidence | [Architecture matrix](#architecture-conformance) · [Requirements results](#functional-requirements) · [Quality results](#nonfunctional-requirements) |
 | Code dependencies, generated files, and managed services | [Dependency and provenance notes](README.md#dependencies-and-generated-files) · [Vercel routing](../vercel.json) · [Neon configuration](../neon.ts) |
-| Approved final SAD and SADD | **Pending.** The repository needs the team-approved versions that reflect the deployed design and documented deviations. |
+| Architecture and detailed design documents | [SAD (PDF)](SAD.pdf) · [SADD (PDF)](SADD.pdf). See the [architecture matrix](#architecture-conformance) for differences between the documented design and the hosted implementation. |
 | Grading attachments and submission | Confirm the separate Canvas rubric and outline, presentation materials, and upload. The repository-access PDF identifies the public GitHub commit and its verification runs. |
 
 ## Defect and follow-up log

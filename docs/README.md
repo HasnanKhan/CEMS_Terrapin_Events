@@ -6,6 +6,7 @@
 | --- | --- |
 | Rehearse the student and admin demo | [Live workflow](live-demo.md#live-workflow) |
 | Trace a user action to code | [Feature map](#follow-a-feature-from-the-ui-to-spring) |
+| Read the architecture and detailed design | [SAD (PDF)](SAD.pdf) · [SADD (PDF)](SADD.pdf) |
 | Review requirements and gaps | [Traceability and verification](prototype-verification.md) |
 | Run the local or hosted stack | [Backend setup](../backend/README.md) |
 | Find measured results | [CI evidence](prototype-verification.md#test-plan-and-evidence) · [Load tests](load-verification.md) · [Recovery and security](recovery-verification.md) |

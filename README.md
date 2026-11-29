@@ -4,6 +4,8 @@ Terrapin Events is a University of Maryland course prototype for campus events. 
 
 [Live site](https://cemsterrapinevents.vercel.app) · [Demo guide](docs/live-demo.md) · [Traceability matrix](docs/prototype-verification.md#architecture-conformance) · [Documentation index](docs/README.md)
 
+[Software Architecture Document (PDF)](docs/SAD.pdf) · [Software Architecture and Detailed Design (PDF)](docs/SADD.pdf)
+
 ## Repository map
 
 In production, **Next.js on Vercel** renders the UI and routes requests to a **private Spring Boot container**, which connects to **Neon PostgreSQL**. Vercel also schedules daily cleanup. The local Docker Compose demo uses **Nginx** and two Spring instances to show failover.
