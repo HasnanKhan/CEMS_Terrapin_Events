@@ -35,6 +35,10 @@ x-spring: &spring
     CEMS_MAINTENANCE_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
     CEMS_MAINTENANCE_DB_PASSWORD: ${DEMO_MAINTENANCE_PASSWORD:?Run scripts/compose-demo.sh}
     CEMS_MAINTENANCE_SERVICE_TOKEN: ${DEMO_MAINTENANCE_TOKEN:?Run scripts/compose-demo.sh}
+    CEMS_ACCOUNTS_ENABLED: 'true'
+    CEMS_ACCOUNTS_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
+    CEMS_ACCOUNTS_DB_PASSWORD: ${DEMO_ACCOUNTS_PASSWORD:?Run scripts/compose-demo.sh}
+    CEMS_ACCOUNTS_SERVICE_TOKEN: ${DEMO_ACCOUNTS_TOKEN:?Run scripts/compose-demo.sh}
   healthcheck:
     test: [CMD, curl, --fail, --silent, 'http://127.0.0.1:8080/actuator/health/readiness']
     interval: 5s
@@ -77,6 +81,7 @@ services:
       DEMO_EVENTS_PASSWORD: ${DEMO_EVENTS_PASSWORD:?Run scripts/compose-demo.sh}
       DEMO_INBOX_PASSWORD: ${DEMO_INBOX_PASSWORD:?Run scripts/compose-demo.sh}
       DEMO_MAINTENANCE_PASSWORD: ${DEMO_MAINTENANCE_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_ACCOUNTS_PASSWORD: ${DEMO_ACCOUNTS_PASSWORD:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/db-init.sh:/opt/cems/db-init.sh:ro
       - ./lib/schema.sql:/opt/cems/schema.sql:ro
@@ -89,6 +94,7 @@ services:
       - ./backend/sql/event-management-grants.sql:/opt/cems/event-management-grants.sql:ro
       - ./backend/sql/notification-grants.sql:/opt/cems/notification-grants.sql:ro
       - ./backend/sql/maintenance-grants.sql:/opt/cems/maintenance-grants.sql:ro
+      - ./backend/sql/account-administration-grants.sql:/opt/cems/account-administration-grants.sql:ro
     networks: [data]
 
   seed:
@@ -130,6 +136,8 @@ services:
       SPRING_MAINTENANCE_URL: https://nginx:8443
       SPRING_MAINTENANCE_SERVICE_TOKEN: ${DEMO_MAINTENANCE_TOKEN:?Run scripts/compose-demo.sh}
       CRON_SECRET: ${DEMO_CRON_SECRET:?Run scripts/compose-demo.sh}
+      SPRING_ACCOUNTS_URL: https://nginx:8443
+      SPRING_ACCOUNTS_SERVICE_TOKEN: ${DEMO_ACCOUNTS_TOKEN:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/.local/ca.crt:/tls/ca.crt:ro
     healthcheck:

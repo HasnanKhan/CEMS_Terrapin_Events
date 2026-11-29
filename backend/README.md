@@ -84,6 +84,12 @@ Create the `terrapin_maintenance` runtime login and apply [the maintenance grant
 
 The existing Next.js cron route still checks `CRON_SECRET`. Spring then removes up to 1,000 expired sessions and 1,000 stale rate-limit counters in one transaction, skipping active locks. The separate staging manifest leaves the recurring schedule off. Set a separate Preview `CRON_SECRET` to exercise the staging cron route over HTTPS with disposable rows. The Compose demo generates its own cron secret and supports `./scripts/compose-demo.sh cleanup`.
 
+## Stage account administration
+
+Create the `terrapin_account_admin` login and apply [the account administration grants](sql/account-administration-grants.sql). Set `CEMS_ACCOUNTS_ENABLED=true`, `CEMS_ACCOUNTS_DB_URL`, and `CEMS_ACCOUNTS_DB_PASSWORD` on Spring. Supply a separate 64-character lowercase hexadecimal token as `CEMS_ACCOUNTS_SERVICE_TOKEN` on Spring and `SPRING_ACCOUNTS_SERVICE_TOKEN` on Next.js. Vercel supplies `SPRING_ACCOUNTS_BINDING_URL`. Standalone staging uses `SPRING_ACCOUNTS_URL`.
+
+The system administrator can view the account directory, update roles, and activate or deactivate accounts through Spring. Deactivation revokes existing sessions. The same database lock protects the last active system administrator during the migration. For rollback, remove the Next.js account service settings and redeploy.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
