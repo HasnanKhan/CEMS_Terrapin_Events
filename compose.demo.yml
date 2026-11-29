@@ -43,6 +43,10 @@ x-spring: &spring
     CEMS_AUTH_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
     CEMS_AUTH_DB_PASSWORD: ${DEMO_AUTH_PASSWORD:?Run scripts/compose-demo.sh}
     CEMS_AUTH_SERVICE_TOKEN: ${DEMO_AUTH_TOKEN:?Run scripts/compose-demo.sh}
+    CEMS_RATE_ENABLED: 'true'
+    CEMS_RATE_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
+    CEMS_RATE_DB_PASSWORD: ${DEMO_RATE_PASSWORD:?Run scripts/compose-demo.sh}
+    CEMS_RATE_SERVICE_TOKEN: ${DEMO_RATE_TOKEN:?Run scripts/compose-demo.sh}
   healthcheck:
     test: [CMD, curl, --fail, --silent, 'http://127.0.0.1:8080/actuator/health/readiness']
     interval: 5s
@@ -87,6 +91,7 @@ services:
       DEMO_MAINTENANCE_PASSWORD: ${DEMO_MAINTENANCE_PASSWORD:?Run scripts/compose-demo.sh}
       DEMO_ACCOUNTS_PASSWORD: ${DEMO_ACCOUNTS_PASSWORD:?Run scripts/compose-demo.sh}
       DEMO_AUTH_PASSWORD: ${DEMO_AUTH_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_RATE_PASSWORD: ${DEMO_RATE_PASSWORD:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/db-init.sh:/opt/cems/db-init.sh:ro
       - ./lib/schema.sql:/opt/cems/schema.sql:ro
@@ -103,6 +108,7 @@ services:
       - ./backend/sql/maintenance-grants.sql:/opt/cems/maintenance-grants.sql:ro
       - ./backend/sql/account-administration-grants.sql:/opt/cems/account-administration-grants.sql:ro
       - ./backend/sql/authentication-grants.sql:/opt/cems/authentication-grants.sql:ro
+      - ./backend/sql/rate-limit-grants.sql:/opt/cems/rate-limit-grants.sql:ro
     networks: [data]
 
   seed:
@@ -148,6 +154,8 @@ services:
       SPRING_ACCOUNTS_SERVICE_TOKEN: ${DEMO_ACCOUNTS_TOKEN:?Run scripts/compose-demo.sh}
       SPRING_AUTH_URL: https://nginx:8443
       SPRING_AUTH_SERVICE_TOKEN: ${DEMO_AUTH_TOKEN:?Run scripts/compose-demo.sh}
+      SPRING_RATE_URL: https://nginx:8443
+      SPRING_RATE_SERVICE_TOKEN: ${DEMO_RATE_TOKEN:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/.local/ca.crt:/tls/ca.crt:ro
     healthcheck:

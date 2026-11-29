@@ -100,6 +100,12 @@ Create the `terrapin_auth` login with no role memberships and apply [the authent
 
 Next.js rate-limits incoming authentication requests and sets the browser cookie. Spring verifies existing Argon2id and legacy scrypt passwords, upgrades legacy hashes on successful sign-in, and issues or revokes sessions in PostgreSQL. Set `SELF_SIGNUP_ENABLED` consistently on both services. To roll back, remove the Next.js authentication settings and redeploy. The credential hashes and session cookies work with either service.
 
+## Stage request throttling
+
+Apply the current [schema](../lib/schema.sql), then create the `terrapin_rate` login and apply [the rate limit grants](sql/rate-limit-grants.sql). Set `CEMS_RATE_ENABLED=true`, `CEMS_RATE_DB_URL`, and `CEMS_RATE_DB_PASSWORD` in Spring. Configure a distinct 64-character lowercase hexadecimal token as `CEMS_RATE_SERVICE_TOKEN` on Spring and `SPRING_RATE_SERVICE_TOKEN` on Next.js. The preview binding sets `SPRING_RATE_BINDING_URL`. Standalone staging uses `SPRING_RATE_URL`.
+
+Next.js selects the request scope and hashes the subject before calling Spring. Both runtimes use the same rolling counters and advisory locks. With the Spring integration enabled, a limiter outage stops the operation before authentication or registration. Schedule the existing cleanup route to remove stale counters outside the request path.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
