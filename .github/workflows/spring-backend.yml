@@ -49,6 +49,9 @@ jobs:
       CEMS_EVENTS_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_EVENTS_DB_PASSWORD: terrapin_event_test
       CEMS_EVENTS_SERVICE_TOKEN: 'bc9876543210adefbc9876543210adefbc9876543210adefbc9876543210adef'
+      CEMS_INBOX_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
+      CEMS_INBOX_DB_PASSWORD: terrapin_notification_test
+      CEMS_INBOX_SERVICE_TOKEN: 'cd9876543210abefcd9876543210abefcd9876543210abefcd9876543210abef'
       CEMS_TEST_DB_OWNER_USER: terrapin
       CEMS_TEST_DB_OWNER_PASSWORD: terrapin_test
     steps:
@@ -72,11 +75,13 @@ jobs:
             printf "CREATE ROLE terrapin_approval LOGIN PASSWORD 'terrapin_approval_test';\n"
             printf "CREATE ROLE terrapin_registration LOGIN PASSWORD 'terrapin_registration_test';\n"
             printf "CREATE ROLE terrapin_event LOGIN PASSWORD 'terrapin_event_test';\n"
+            printf "CREATE ROLE terrapin_notification LOGIN PASSWORD 'terrapin_notification_test';\n"
             cat backend/sql/catalog-grants.sql backend/sql/identity-grants.sql backend/sql/approval-grants.sql \
               backend/sql/registration-grants.sql backend/sql/registration-reads.sql backend/sql/event-management-grants.sql \
+              backend/sql/notification-grants.sql \
               backend/src/test/resources/catalog-fixtures.sql backend/src/test/resources/session-fixtures.sql \
               backend/src/test/resources/approval-fixtures.sql backend/src/test/resources/registration-fixtures.sql \
-              backend/src/test/resources/event-management-fixtures.sql
+              backend/src/test/resources/event-management-fixtures.sql backend/src/test/resources/notification-fixtures.sql
           } | docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_spring_test -v ON_ERROR_STOP=1
       - name: Verify Spring Boot
         working-directory: backend
@@ -112,7 +117,7 @@ jobs:
             printf "\nCREATE ROLE terrapin_runtime LOGIN PASSWORD 'terrapin_runtime_test';\n"
             cat lib/runtime-grants.sql
           } | docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_frontend_test -v ON_ERROR_STOP=1
-          CEMS_SESSION_ENABLED=true CEMS_APPROVAL_ENABLED=true CEMS_REGISTRATION_ENABLED=true CEMS_EVENTS_ENABLED=true \
+          CEMS_SESSION_ENABLED=true CEMS_APPROVAL_ENABLED=true CEMS_REGISTRATION_ENABLED=true CEMS_EVENTS_ENABLED=true CEMS_INBOX_ENABLED=true \
             java -jar backend/target/terrapin-events-backend-0.1.0-SNAPSHOT.jar > "$RUNNER_TEMP/cems-spring.log" 2>&1 &
           spring_pid=$!
           trap 'if [ -n "$spring_pid" ]; then kill "$spring_pid" 2>/dev/null || true; fi' EXIT
@@ -129,6 +134,8 @@ jobs:
             TEST_SPRING_REGISTRATION_SERVICE_TOKEN="$CEMS_REGISTRATION_SERVICE_TOKEN" \
             TEST_SPRING_EVENTS_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_EVENTS_SERVICE_TOKEN="$CEMS_EVENTS_SERVICE_TOKEN" \
+            TEST_SPRING_INBOX_URL="$TEST_SPRING_CATALOG_URL" \
+            TEST_SPRING_INBOX_SERVICE_TOKEN="$CEMS_INBOX_SERVICE_TOKEN" \
             npm run test:browser -- mvp.spec.js mvp-api.spec.js event-directory.spec.js account-access.spec.js \
               --output=test-results/spring-shared-database
           kill "$spring_pid"
