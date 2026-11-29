@@ -1,6 +1,10 @@
 # Recovery and security verification
 
-This record covers isolated local and managed recovery rehearsals for SRS NFR-6, audit-log preservation for NFR-11, and passive web security analysis for NFR-12. Both recovery rehearsals used fictional data.
+**Demo status.** The encrypted backup and restore passed with fictional data. Nightly production uploads are disabled. NFR-6 remains partial until daily backup coverage and restoration are verified in production conditions.
+
+[Encrypted backup evidence](#scheduled-logical-backups) · [Neon recovery drill](#preview-restore-rehearsal) · [Production database access](#production-database-access) · [Passive scan](#passive-web-security-evidence)
+
+The results below cover SRS NFR-6 (recovery), NFR-11 (audit retention), and NFR-12 (security verification).
 
 ## Synthetic restore result
 
@@ -51,6 +55,11 @@ For a local file-level repeat, start a fresh isolated PostgreSQL cluster using t
 
 ## Scheduled logical backups
 
+On November 29, 2026, the backup script encrypted a disposable PostgreSQL 18 database. Restore recovered the fictional account, event indexes, and restricted runtime grants. A connection failure left no archive or partial file. The production job skipped as configured. [Run record](https://github.com/HasnanKhan/CEMS_Terrapin_Events/actions/runs/46276108166)
+
+<details>
+<summary>Setup and restore procedure for a future deployment</summary>
+
 The [backup workflow](../.github/workflows/db-backup.yml) runs daily at 05:27 UTC when enabled. It streams a PostgreSQL custom archive into age and uploads the encrypted file to a private S3 prefix. To activate it, configure the `database-backup` GitHub environment for `main` and set these values.
 
 | Setting | Scope and purpose |
@@ -70,11 +79,13 @@ age --decrypt --identity /secure/path/to/identity.txt backup.dump.age |
 
 Set `RESTORE_DATABASE_URL` to an empty database on an isolated server before running the command. Track the first successful archived backup and restore before claiming daily production coverage.
 
-On November 29, 2026, the containerized backup script encrypted a disposable PostgreSQL 18 database. Decryption and restore recovered the fictional account, event indexes, and the restricted runtime role’s grants. A connection failure produced no archive or partial file. The scheduled production upload still needs an approved bucket, role, and backup identity.
+</details>
 
 ## Production database access
 
-On November 19, 2026, Vercel Production moved to a dedicated pooled `terrapin_runtime` secret and dropped the direct migration connection from its environment. The isolated credential change was applied by rebuilding the last ready release. Live readiness, sign-in, the protected Approvals view, and sign-out passed after the cutover. The existing Preview variables retained their original scope and values. Isolating Preview database access is a separate follow-up.
+On November 29, 2026, production moved to a private Spring service that uses separate restricted PostgreSQL roles. Next.js calls Spring over the Vercel binding. The local JavaScript fallback can still use the restricted runtime role. [Production manifest](../vercel.json) · [Runtime role map](../backend/README.md#service-settings)
+
+The November 19 cutover to the pooled `terrapin_runtime` login preceded the Spring rollout. It verified sign-in, Approvals, health, and sign-out and is historical evidence for that role.
 
 ## Passive web security evidence
 
@@ -84,7 +95,7 @@ The latest report contained four distinct medium alerts (nine instances), zero l
 
 | ZAP finding | Review |
 | --- | --- |
-| 10055 — Three medium CSP alerts across seven instances | The current policy limits framing, object loading, base URLs, and form destinations. Script and style sources have no explicit directives or default source fallback. ZAP reports that inline scripts and styles are consequently permitted. A tighter policy needs browser regression coverage for Next.js hydration and forms. |
+| 10055 — Three medium CSP alerts across seven instances | The scanned build limited framing, object loading, base URLs, and form destinations. It lacked explicit script and style directives. These alerts describe that build. A current passive and authenticated review remains open. |
 | 10202 — Medium, low confidence, two instances | ZAP looked for a named anti-CSRF token in the sign-in and sign-up forms. Both use Next.js Server Actions, for which the framework compares the origin and host. The application uses the default allowed-origin configuration. Behavior through the deployed reverse proxy remains to be verified. [Next.js Server Actions configuration](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions) |
 | 10031 — Informational, low confidence, two instances | ZAP reported possible attribute matching on the event and view parameters. The event sample matched `1` in the static viewport setting `initial-scale=1`. The scan report supplied no reflected value for the sign-in sample. |
 

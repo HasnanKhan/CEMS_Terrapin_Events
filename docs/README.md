@@ -1,10 +1,18 @@
-# Repository guide
+# Documentation index
 
-[Project README](../README.md) · [Live demo](live-demo.md) · [Conformance matrix](prototype-verification.md#architecture-conformance)
+[Project README](../README.md) · [Live demo](live-demo.md) · [Traceability matrix](prototype-verification.md#architecture-conformance)
+
+| Task | Start here |
+| --- | --- |
+| Rehearse the student and admin demo | [Live workflow](live-demo.md#live-workflow) |
+| Trace a user action to code | [Feature map](#follow-a-feature-from-the-ui-to-spring) |
+| Review requirements and gaps | [Traceability and verification](prototype-verification.md) |
+| Run the local or hosted stack | [Backend setup](../backend/README.md) |
+| Find measured results | [CI evidence](prototype-verification.md#test-plan-and-evidence) · [Load tests](load-verification.md) · [Recovery and security](recovery-verification.md) |
 
 ## Follow a feature from the UI to Spring
 
-The [Next.js pages](../app/page.js) render the app and the [server actions](../app/actions.js) handle form submissions. The [public API routes](../app/api/) share the same server-side service adapters under [`lib/`](../lib/). In production those adapters call Spring over the private binding in [`vercel.json`](../vercel.json). Spring services query PostgreSQL through restricted views and functions.
+Read each row from left to right. Next.js pages and public API routes call server adapters. The adapters call Spring through a private binding. Spring reads and writes PostgreSQL through restricted views and functions. [Pages](../app/page.js) · [Public routes](../app/api/) · [Vercel binding](../vercel.json)
 
 | Feature | Next.js entry point | Spring and database | Start with this test |
 | --- | --- | --- | --- |
@@ -12,7 +20,7 @@ The [Next.js pages](../app/page.js) render the app and the [server actions](../a
 | Explore and event details | [Page renderer](../app/page.js) · [Catalog adapter](../lib/spring-catalog.js) | [Catalog package](../backend/src/main/java/edu/umd/cems/catalog/) · [Event read functions](../backend/sql/event-reads.sql) | [Catalog browser test](../tests/browser/spring-catalog.spec.js) · [Event access integration](../backend/src/test/java/edu/umd/cems/EventReadHttpTest.java) |
 | Draft, venue selection, submission, and approval | [Event service](../lib/event/service.js) | [Event package](../backend/src/main/java/edu/umd/cems/event/) · [Venue package](../backend/src/main/java/edu/umd/cems/venue/) · [Approval function](../backend/sql/approval-grants.sql) | [MVP browser workflow](../tests/browser/mvp.spec.js) |
 | Registration, waitlist, cancellation, and roster | [Registration service](../lib/registration/service.js) · [Public REST contract](../README.md#registration-and-roster-api) | [Registration package](../backend/src/main/java/edu/umd/cems/registration/) · [Seat transaction](../backend/sql/registration-grants.sql) | [API workflows](../tests/browser/mvp-api.spec.js) · [Registration integration](../backend/src/test/java/edu/umd/cems/RegistrationHttpTest.java) |
-| Inbox | [Inbox service](../lib/notification/service.js) | [Notification package](../backend/src/main/java/edu/umd/cems/notification/) · [Inbox read function](../backend/sql/notification-grants.sql) | [Inbox integration](../backend/src/test/java/edu/umd/cems/InboxHttpTest.java) |
+| Inbox and notices | [Inbox service](../lib/notification/service.js) · [In-app adapter](../lib/notification/channel.js) | [Spring Inbox](../backend/src/main/java/edu/umd/cems/notification/) · [Delivery function](../lib/schema.sql) | [Inbox integration](../backend/src/test/java/edu/umd/cems/InboxHttpTest.java) · [Channel test](../tests/notification-channel.test.js) |
 | Audit, rate limits, and cleanup | [Audit adapter](../lib/spring-audit.js) · [Rate limit adapter](../lib/rate-limit.js) · [Cron route](../app/api/cron/cleanup/route.js) | [Audit package](../backend/src/main/java/edu/umd/cems/audit/) · [Rate limit package](../backend/src/main/java/edu/umd/cems/ratelimit/) · [Maintenance package](../backend/src/main/java/edu/umd/cems/maintenance/) | [Audit integration](../backend/src/test/java/edu/umd/cems/IngressAuditHttpTest.java) · [Full-stack readiness and cleanup](../tests/browser/spring-deployment.spec.js) |
 
 ## Setup and evidence
