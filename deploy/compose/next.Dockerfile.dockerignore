@@ -1,0 +1,11 @@
+*
+!app/
+!app/**
+!lib/
+!lib/**
+!scripts/
+!scripts/setup.mjs
+!package.json
+!package-lock.json
+!next.config.mjs
+!proxy.js

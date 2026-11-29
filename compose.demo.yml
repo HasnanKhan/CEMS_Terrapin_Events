@@ -1,0 +1,124 @@
+name: ${DEMO_PROJECT_NAME:-terrapin-spring-demo}
+
+x-spring: &spring
+  image: terrapin-demo-spring
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+  environment:
+    CEMS_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
+    CEMS_DB_USER: terrapin_catalog
+    CEMS_DB_PASSWORD: ${DEMO_CATALOG_PASSWORD:?Run scripts/compose-demo.sh}
+    CEMS_SESSION_ENABLED: 'true'
+    CEMS_SESSION_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
+    CEMS_SESSION_DB_USER: terrapin_identity
+    CEMS_SESSION_DB_PASSWORD: ${DEMO_IDENTITY_PASSWORD:?Run scripts/compose-demo.sh}
+    CEMS_SESSION_SERVICE_TOKEN: ${DEMO_SESSION_TOKEN:?Run scripts/compose-demo.sh}
+    CEMS_APPROVAL_ENABLED: 'true'
+    CEMS_APPROVAL_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
+    CEMS_APPROVAL_DB_PASSWORD: ${DEMO_APPROVAL_PASSWORD:?Run scripts/compose-demo.sh}
+    CEMS_APPROVAL_SERVICE_TOKEN: ${DEMO_APPROVAL_TOKEN:?Run scripts/compose-demo.sh}
+  healthcheck:
+    test: [CMD, curl, --fail, --silent, 'http://127.0.0.1:8080/actuator/health/readiness']
+    interval: 5s
+    timeout: 4s
+    retries: 12
+    start_period: 10s
+  networks: [default, data]
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: terrapin_demo
+      POSTGRES_PASSWORD: ${DEMO_OWNER_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_RUNTIME_PASSWORD: ${DEMO_RUNTIME_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_CATALOG_PASSWORD: ${DEMO_CATALOG_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_IDENTITY_PASSWORD: ${DEMO_IDENTITY_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_APPROVAL_PASSWORD: ${DEMO_APPROVAL_PASSWORD:?Run scripts/compose-demo.sh}
+    volumes:
+      - demo-db:/var/lib/postgresql/data
+      - ./deploy/compose/db-init.sh:/docker-entrypoint-initdb.d/10-terrapin.sh:ro
+      - ./lib/schema.sql:/opt/cems/schema.sql:ro
+      - ./lib/runtime-grants.sql:/opt/cems/runtime-grants.sql:ro
+      - ./backend/sql/catalog-grants.sql:/opt/cems/catalog-grants.sql:ro
+      - ./backend/sql/identity-grants.sql:/opt/cems/identity-grants.sql:ro
+      - ./backend/sql/approval-grants.sql:/opt/cems/approval-grants.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, '127.0.0.1', -U, postgres, -d, terrapin_demo]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    networks: [data]
+
+  seed:
+    image: terrapin-demo-next
+    pull_policy: never
+    command: [node, scripts/setup.mjs]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${DEMO_OWNER_PASSWORD:?Run scripts/compose-demo.sh}@db:5432/terrapin_demo
+      BOOTSTRAP_EMAIL: coordinator-demo@umd.edu
+      BOOTSTRAP_PASSWORD: ${DEMO_COORDINATOR_PASSWORD:?Run scripts/compose-demo.sh}
+      SEED_DEMO: 'true'
+    networks: [data]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/compose/next.Dockerfile
+    image: terrapin-demo-next
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://terrapin_runtime:${DEMO_RUNTIME_PASSWORD:?Run scripts/compose-demo.sh}@db:5432/terrapin_demo
+      NODE_EXTRA_CA_CERTS: /tls/ca.crt
+      SPRING_CATALOG_URL: https://nginx:8443
+      SPRING_SESSION_URL: https://nginx:8443
+      SPRING_SESSION_SERVICE_TOKEN: ${DEMO_SESSION_TOKEN:?Run scripts/compose-demo.sh}
+      SPRING_APPROVAL_URL: https://nginx:8443
+      SPRING_APPROVAL_SERVICE_TOKEN: ${DEMO_APPROVAL_TOKEN:?Run scripts/compose-demo.sh}
+    volumes:
+      - ./deploy/compose/.local/ca.crt:/tls/ca.crt:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok) process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    networks: [default, data]
+
+  spring-one:
+    <<: *spring
+    build: ./backend
+
+  spring-two:
+    <<: *spring
+    pull_policy: never
+
+  nginx:
+    image: nginx:1.28-alpine
+    depends_on:
+      frontend:
+        condition: service_healthy
+      spring-one:
+        condition: service_healthy
+      spring-two:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8088:80'
+      - '127.0.0.1:8443:443'
+    volumes:
+      - ./deploy/compose/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/compose/.local/server.crt:/tls/server.crt:ro
+      - ./deploy/compose/.local/server.key:/tls/server.key:ro
+
+networks:
+  data:
+    internal: true
+
+volumes:
+  demo-db:

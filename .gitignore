@@ -4,6 +4,7 @@ node_modules/
 .env*
 !.env.example
 .neon
+/deploy/compose/.local/
 
 coverage/
 test-results/
