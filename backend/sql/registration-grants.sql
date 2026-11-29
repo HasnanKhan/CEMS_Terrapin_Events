@@ -65,7 +65,7 @@ begin
     if not found then
         return jsonb_build_object('result', 'SESSION_ENDED');
     end if;
-    if not permitted then
+    if permitted is not true then
         insert into public.audit_entries(actor_id, action, target, outcome, source_ip)
         values (actor, audit_action, target_id::text, 'denied', host(request_ip));
         return jsonb_build_object('result', 'ACCESS_DENIED');

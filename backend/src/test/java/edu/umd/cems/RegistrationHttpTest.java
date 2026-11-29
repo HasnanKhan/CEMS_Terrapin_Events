@@ -94,6 +94,7 @@ class RegistrationHttpTest {
         assertThat(post("bad-digest", token, json).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(http.getForEntity(PATH, String.class).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         result(post("cc".repeat(32), token, json), HttpStatus.UNAUTHORIZED, "SESSION_ENDED");
+        result(change("b4".repeat(32), "register", 820028), HttpStatus.FORBIDDEN, "ACCESS_DENIED");
         result(change(FIRST, "bogus", 820030), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
         result(change(FIRST, "register", 829999), HttpStatus.NOT_FOUND, "EVENT_MISSING");
         result(change(FIRST, "cancel", Integer.MAX_VALUE), HttpStatus.NOT_FOUND, "REGISTRATION_MISSING");
