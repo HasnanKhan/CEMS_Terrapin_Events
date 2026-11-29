@@ -47,6 +47,12 @@
           "service": "spring",
           "format": "url",
           "env": "SPRING_AUTH_BINDING_URL"
+        },
+        {
+          "type": "service",
+          "service": "spring",
+          "format": "url",
+          "env": "SPRING_RATE_BINDING_URL"
         }
       ]
     },

@@ -87,8 +87,10 @@ create table if not exists rate_limits (
 );
 create index if not exists rate_limits_last_seen on rate_limits(last_seen);
 
-create or replace function consume_rate_limit(p_scope text, p_subject text, p_limit integer)
-returns boolean language plpgsql as $$
+create or replace function public.consume_rate_limit(p_scope text, p_subject text, p_limit integer)
+returns boolean language plpgsql
+set search_path = pg_catalog, pg_temp
+as $$
 declare
   checked_at timestamptz;
   recent timestamptz[];
@@ -97,11 +99,11 @@ begin
   checked_at := clock_timestamp();
   select array(select attempt from unnest(attempts) as attempt
     where attempt > checked_at - interval '1 minute')
-    into recent from rate_limits where scope=p_scope and subject=p_subject;
+    into recent from public.rate_limits where scope=p_scope and subject=p_subject;
   if cardinality(recent) >= p_limit then
     return false;
   end if;
-  insert into rate_limits(scope, subject, attempts, last_seen)
+  insert into public.rate_limits(scope, subject, attempts, last_seen)
     values(p_scope, p_subject, array_append(recent, checked_at), checked_at)
     on conflict (scope, subject) do update
       set attempts=excluded.attempts, last_seen=excluded.last_seen;

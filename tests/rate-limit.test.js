@@ -1,8 +1,9 @@
 import { strict as assert } from 'node:assert'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { database, query } from '../lib/db.js'
-import { clientIp } from '../lib/rate-limit.js'
+import { clientIp, enforceRateLimit } from '../lib/rate-limit.js'
 import { testDatabase } from './support/database.js'
 
 test('NFR-18 uses only a valid, Vercel-supplied client IP', () => {
@@ -45,4 +46,42 @@ test('NFR-18 enforces rolling limits across concurrent requests', {
     where scope='registration' and subject=$1`, [subject])
   assert.equal(await consume('registration', 10), true)
   assert.equal(await consume('registration', 10), false)
+})
+
+test('sends only the hashed subject and fails closed if the Spring limiter is unavailable', async t => {
+  const token = 'af'.repeat(32)
+  const key = '192.0.2.1'
+  let decision = { allowed: true }
+  let calls = 0
+  const server = createServer(async (request, response) => {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    assert.deepEqual(JSON.parse(Buffer.concat(chunks)), {
+      scope: 'login', digest: createHash('sha256').update(key).digest('hex')
+    })
+    assert.equal(request.url, '/internal/rate-limit/consume')
+    assert.equal(request.headers.authorization, 'Bearer ' + token)
+    assert.equal(request.headers.cookie, undefined)
+    calls++
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(decision))
+  })
+  process.env.SPRING_RATE_BINDING_URL = await new Promise(resolve =>
+    server.listen(0, '127.0.0.1', () => resolve('http://127.0.0.1:' + server.address().port)))
+  process.env.SPRING_RATE_SERVICE_TOKEN = token
+  t.after(async () => {
+    delete process.env.SPRING_RATE_BINDING_URL
+    delete process.env.SPRING_RATE_SERVICE_TOKEN
+    await new Promise(resolve => {
+      server.close(resolve)
+      server.closeAllConnections()
+    })
+  })
+  await enforceRateLimit('login', key)
+  decision = { allowed: false }
+  await assert.rejects(enforceRateLimit('login', key), { status: 429, code: 'RATE_LIMIT_EXCEEDED' })
+  decision = { allowed: 'true' }
+  await assert.rejects(enforceRateLimit('login', key), { status: 503, code: 'SERVICE_UNAVAILABLE' })
+  process.env.SPRING_RATE_SERVICE_TOKEN = 'bad'
+  await assert.rejects(enforceRateLimit('login', key), { status: 503 })
+  assert.equal(calls, 3)
 })

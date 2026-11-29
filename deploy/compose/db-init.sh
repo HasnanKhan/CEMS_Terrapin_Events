@@ -12,6 +12,7 @@ psql --no-psqlrc --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --set ON_ER
 \getenv maintenance_password DEMO_MAINTENANCE_PASSWORD
 \getenv accounts_password DEMO_ACCOUNTS_PASSWORD
 \getenv auth_password DEMO_AUTH_PASSWORD
+\getenv rate_password DEMO_RATE_PASSWORD
 
 select format('CREATE ROLE %I LOGIN NOINHERIT PASSWORD %L', role_name, secret)
 from (values ('terrapin_runtime', :'runtime_password'),
@@ -23,7 +24,8 @@ from (values ('terrapin_runtime', :'runtime_password'),
              ('terrapin_notification', :'inbox_password'),
              ('terrapin_maintenance', :'maintenance_password'),
              ('terrapin_account_admin', :'accounts_password'),
-             ('terrapin_auth', :'auth_password')) roles(role_name, secret)
+             ('terrapin_auth', :'auth_password'),
+             ('terrapin_rate', :'rate_password')) roles(role_name, secret)
 where not exists (select 1 from pg_roles where rolname = role_name)
 \gexec
 
@@ -41,4 +43,5 @@ where not exists (select 1 from pg_roles where rolname = role_name)
 \i /opt/cems/maintenance-grants.sql
 \i /opt/cems/account-administration-grants.sql
 \i /opt/cems/authentication-grants.sql
+\i /opt/cems/rate-limit-grants.sql
 SQL
