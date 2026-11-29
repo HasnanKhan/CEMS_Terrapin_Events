@@ -52,6 +52,16 @@ The Next.js server calls `POST /api/events/{id}/decision` with `{"decision":"app
 
 If a request fails after it reaches Spring, the form asks the administrator to refresh and check the event status. To roll back the integration, remove both Next.js approval settings and redeploy. The existing Next.js implementation reads the same state.
 
+## Stage registration and waitlisting
+
+1. In the isolated staging database, create the `terrapin_registration` login with no role memberships and apply [the registration grants](sql/registration-grants.sql) as the database owner. The login can call a guarded database function that checks ownership, roles, and the current session while holding the event lock.
+2. Set `CEMS_REGISTRATION_ENABLED=true`, `CEMS_REGISTRATION_DB_URL`, and `CEMS_REGISTRATION_DB_PASSWORD` on Spring. Generate a separate 64-character lowercase hexadecimal bearer token and set it as `CEMS_REGISTRATION_SERVICE_TOKEN` in Spring and `SPRING_REGISTRATION_SERVICE_TOKEN` in Next.js. Use the same verified JDBC configuration as approval.
+3. For a standalone staging service, set `SPRING_REGISTRATION_URL` to its HTTPS origin. In the Vercel preview, the private binding supplies `SPRING_REGISTRATION_BINDING_URL`, and the Next.js token activates the integration.
+
+The Next.js form and REST routes delegate registration, cancellation, and organizer capacity changes to the private Spring endpoint. They retain same-origin checks and request rate limiting. The database function locks the event, keeps cancelled registrations in history, promotes the oldest active waitlist entries, and commits the inbox notifications with the seat change. A missing, expired, or revoked session requires sign-in again.
+
+To roll back the integration, remove `SPRING_REGISTRATION_URL` and `SPRING_REGISTRATION_SERVICE_TOKEN` from Next.js and redeploy. Existing registrations and cancellations remain readable with either path.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
@@ -68,7 +78,7 @@ Open [the local demo](https://localhost:8443). For a trusted browser connection,
 
 Use the generated coordinator login to create a draft, submit it, and approve it. Then sign out and create a fictional student account to register for the event. The stack seeds four published sample events. The database volume retains local data on subsequent starts.
 
-The verification script checks Next.js health, confirms both Spring instances serve Nginx readiness requests, stops one instance, and verifies the other continues to respond. It restarts the stopped instance and checks that both rejoin. Approval is a Spring-backed write, and registration still runs in Next.js during the migration.
+The verification script checks Next.js health, confirms both Spring instances serve Nginx readiness requests, stops one instance, and verifies the other continues to respond. It restarts the stopped instance and checks that both rejoin. The stack also enables Spring-backed approvals, registration, cancellation, and seat management.
 
 Run `./scripts/compose-demo.sh down` to stop the stack and keep the data. Keep `deploy/compose/.local/` with its database volume. The first startup generates the passwords stored there and uses them to initialize the volume.
 
@@ -79,7 +89,8 @@ Use a dedicated Vercel project with Deployment Protection and an empty Neon stag
 1. Apply the app schema and runtime, catalog, and approval grants to the staging database. Give each app connection its own runtime login. Seed fictional organizer, administrator, and attendee access as needed for the demo.
 2. In the dedicated Vercel project's **Preview** settings, configure `DATABASE_URL` for the Next.js runtime login. Set `PORT=8080` for the Spring container. Supply `CEMS_DB_URL`, `CEMS_DB_USER`, and `CEMS_DB_PASSWORD` for catalog and readiness, and `CEMS_APPROVAL_ENABLED=true`, `CEMS_APPROVAL_DB_URL`, and `CEMS_APPROVAL_DB_PASSWORD` for publishing. For Neon connections, use a JDBC URL with `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` to verify the host with the JVM trust store.
 3. Store the same generated 64-character hexadecimal secret in `CEMS_APPROVAL_SERVICE_TOKEN` and `SPRING_APPROVAL_SERVICE_TOKEN` as Preview secrets. Vercel supplies the URL through the binding.
-4. Deploy a committed snapshot from the repository root. This stages the alternate manifest in a temporary directory. A new Vercel project requires a first deployment before its Preview target is available. Initialize that dedicated project with a static page if needed.
+4. Provision the Preview registration database login, grants, and environment settings as described above before activating the registration binding.
+5. Deploy a committed snapshot from the repository root. This stages the alternate manifest in a temporary directory. A new Vercel project requires a first deployment before its Preview target is available. Initialize that dedicated project with a static page if needed.
 
 ```sh
 preview_dir=$(mktemp -d)
@@ -92,7 +103,7 @@ Verify in the browser by submitting a draft, clicking **Approve and publish** as
 
 ## Verify
 
-Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, and approval logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), and [approval fixtures](src/test/resources/approval-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the three database connections and both service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
+Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, approval, and registration logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), [approval](src/test/resources/approval-fixtures.sql), and [registration fixtures](src/test/resources/registration-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the four database connections and the three service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
 
 JaCoCo enforces 80% aggregate Java source line coverage across the Maven test run, including PostgreSQL integration tests. A line is covered when the tests execute an instruction mapped to it. Branch coverage appears in the report. Open `target/site/jacoco/index.html` locally or download the `spring-coverage` artifact from GitHub Actions for the HTML and XML reports.
 

@@ -43,6 +43,9 @@ jobs:
       CEMS_APPROVAL_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_APPROVAL_DB_PASSWORD: terrapin_approval_test
       CEMS_APPROVAL_SERVICE_TOKEN: 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210'
+      CEMS_REGISTRATION_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
+      CEMS_REGISTRATION_DB_PASSWORD: terrapin_registration_test
+      CEMS_REGISTRATION_SERVICE_TOKEN: 'ab9876543210cdefab9876543210cdefab9876543210cdefab9876543210cdef'
       CEMS_TEST_DB_OWNER_USER: terrapin
       CEMS_TEST_DB_OWNER_PASSWORD: terrapin_test
     steps:
@@ -64,9 +67,11 @@ jobs:
             printf "\nCREATE ROLE terrapin_catalog LOGIN PASSWORD 'terrapin_catalog_test';\n"
             printf "CREATE ROLE terrapin_identity LOGIN PASSWORD 'terrapin_identity_test';\n"
             printf "CREATE ROLE terrapin_approval LOGIN PASSWORD 'terrapin_approval_test';\n"
+            printf "CREATE ROLE terrapin_registration LOGIN PASSWORD 'terrapin_registration_test';\n"
             cat backend/sql/catalog-grants.sql backend/sql/identity-grants.sql backend/sql/approval-grants.sql \
+              backend/sql/registration-grants.sql \
               backend/src/test/resources/catalog-fixtures.sql backend/src/test/resources/session-fixtures.sql \
-              backend/src/test/resources/approval-fixtures.sql
+              backend/src/test/resources/approval-fixtures.sql backend/src/test/resources/registration-fixtures.sql
           } | docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_spring_test -v ON_ERROR_STOP=1
       - name: Verify Spring Boot
         working-directory: backend
@@ -102,7 +107,7 @@ jobs:
             printf "\nCREATE ROLE terrapin_runtime LOGIN PASSWORD 'terrapin_runtime_test';\n"
             cat lib/runtime-grants.sql
           } | docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_frontend_test -v ON_ERROR_STOP=1
-          CEMS_SESSION_ENABLED=true CEMS_APPROVAL_ENABLED=true \
+          CEMS_SESSION_ENABLED=true CEMS_APPROVAL_ENABLED=true CEMS_REGISTRATION_ENABLED=true \
             java -jar backend/target/terrapin-events-backend-0.1.0-SNAPSHOT.jar > "$RUNNER_TEMP/cems-spring.log" 2>&1 &
           spring_pid=$!
           trap 'if [ -n "$spring_pid" ]; then kill "$spring_pid" 2>/dev/null || true; fi' EXIT
@@ -115,6 +120,8 @@ jobs:
             TEST_SPRING_SESSION_SERVICE_TOKEN="$CEMS_SESSION_SERVICE_TOKEN" \
             TEST_SPRING_APPROVAL_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_APPROVAL_SERVICE_TOKEN="$CEMS_APPROVAL_SERVICE_TOKEN" \
+            TEST_SPRING_REGISTRATION_URL="$TEST_SPRING_CATALOG_URL" \
+            TEST_SPRING_REGISTRATION_SERVICE_TOKEN="$CEMS_REGISTRATION_SERVICE_TOKEN" \
             npm run test:browser -- mvp.spec.js mvp-api.spec.js event-directory.spec.js account-access.spec.js \
               --output=test-results/spring-shared-database
           kill "$spring_pid"

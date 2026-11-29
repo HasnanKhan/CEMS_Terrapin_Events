@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { register } from 'node:module'
+import test from 'node:test'
+import { springRegistrationEnabled, springSeatChange } from '../lib/spring-registration.js'
+import { runRequest } from './support/request.js'
+
+register('./support/resolve.js', import.meta.url)
+
+const token = 'ab'.repeat(32)
+const digest = 'cd'.repeat(32)
+
+async function serverFor(t, handler) {
+  const server = createServer(handler)
+  const origin = await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => resolve('http://127.0.0.1:' + server.address().port))
+  })
+  const originalOrigin = process.env.SPRING_REGISTRATION_URL
+  const originalToken = process.env.SPRING_REGISTRATION_SERVICE_TOKEN
+  process.env.SPRING_REGISTRATION_URL = origin
+  process.env.SPRING_REGISTRATION_SERVICE_TOKEN = token
+  t.after(async () => {
+    if (originalOrigin === undefined) delete process.env.SPRING_REGISTRATION_URL
+    else process.env.SPRING_REGISTRATION_URL = originalOrigin
+    if (originalToken === undefined) delete process.env.SPRING_REGISTRATION_SERVICE_TOKEN
+    else process.env.SPRING_REGISTRATION_SERVICE_TOKEN = originalToken
+    await new Promise(resolve => {
+      server.close(resolve)
+      server.closeAllConnections()
+    })
+  })
+}
+
+test('authenticates the private request and maps confirmed, waitlisted, cancelled, and capacity responses', async t => {
+  let seen
+  let status
+  let body
+  await serverFor(t, async (request, response) => {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    seen = { method: request.method, path: request.url, headers: request.headers, body: JSON.parse(Buffer.concat(chunks)) }
+    response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
+  })
+  assert.equal(springRegistrationEnabled(), true)
+  status = 201
+  body = { result: 'CONFIRMED', id: 7, status: 'confirmed' }
+  assert.deepEqual(await springSeatChange({ action: 'register', id: 12 }, digest, '192.0.2.10'),
+    { id: 7, status: 'confirmed', message: 'Your seat is confirmed.' })
+  assert.equal(seen.method, 'POST')
+  assert.equal(seen.path, '/internal/registration/seat-change')
+  assert.equal(seen.headers.authorization, 'Bearer ' + token)
+  assert.equal(seen.headers['x-cems-session-hash'], digest)
+  assert.equal(seen.headers['x-cems-source-ip'], '192.0.2.10')
+  assert.equal(seen.headers.cookie, undefined)
+  assert.deepEqual(seen.body, { action: 'register', id: 12 })
+
+  body = { result: 'WAITLISTED', id: 8, status: 'waitlisted', position: 2 }
+  assert.deepEqual(await springSeatChange({ action: 'register', id: 12 }, digest),
+    { id: 8, status: 'waitlisted', position: 2, message: 'You joined the waitlist at position 2.' })
+  status = 200
+  for (const [result, message] of [['CANCELLED', 'Registration cancelled.'], ['LEFT_WAITLIST', 'You left the waitlist.']]) {
+    body = { result, id: 8, status: 'cancelled' }
+    assert.deepEqual(await springSeatChange({ action: 'cancel', id: 8, expectedStatus: 'waitlisted' }, digest),
+      { id: 8, status: 'cancelled', message })
+    assert.equal(seen.body.expectedStatus, 'waitlisted')
+  }
+  body = { result: 'CAPACITY_UPDATED' }
+  assert.deepEqual(await springSeatChange({ action: 'capacity', id: 12, capacity: 3 }, digest),
+    { message: 'Capacity updated.' })
+})
+
+test('preserves the typed state conflict and rejects mismatched upstream responses', async t => {
+  let status = 409
+  await serverFor(t, (_, response) => {
+    response.writeHead(status, { 'Content-Type': 'application/json' }).end('{"result":"STATE_CHANGED"}')
+  })
+  await assert.rejects(springSeatChange({ action: 'cancel', id: 8 }, digest),
+    { status: 409, code: 'INVALID_STATE_TRANSITION', message: 'This registration has changed. Refresh the page to review it.' })
+  status = 200
+  await assert.rejects(springSeatChange({ action: 'cancel', id: 8 }, digest),
+    { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Could not be confirmed, please try again.' })
+})
+
+test('returns an unavailable error without falling back to a local capacity write', async t => {
+  const { updateCapacity } = await import('../lib/registration/service.js')
+  await serverFor(t, (_, response) => response.writeHead(503).end())
+  const organizer = { id: 12, roles: ['organizer'], sessionHash: digest }
+  const form = new FormData()
+  form.set('capacity', '3')
+  await runRequest('127.0.0.1', async () => {
+    await assert.rejects(updateCapacity(organizer, 28, form), { status: 503, code: 'SERVICE_UNAVAILABLE' })
+  })
+  delete process.env.SPRING_REGISTRATION_SERVICE_TOKEN
+  assert.equal(springRegistrationEnabled(), true)
+  await assert.rejects(springSeatChange({ action: 'register', id: 12 }, digest),
+    { status: 503, code: 'SERVICE_UNAVAILABLE' })
+})
+
+test('a private Vercel binding activates only when the preview token is set', async t => {
+  await serverFor(t, (_, response) => response.writeHead(201, { 'Content-Type': 'application/json' })
+    .end('{"result":"CONFIRMED","id":7,"status":"confirmed"}'))
+  const originalBinding = process.env.SPRING_REGISTRATION_BINDING_URL
+  const configuredToken = process.env.SPRING_REGISTRATION_SERVICE_TOKEN
+  process.env.SPRING_REGISTRATION_BINDING_URL = process.env.SPRING_REGISTRATION_URL
+  delete process.env.SPRING_REGISTRATION_URL
+  delete process.env.SPRING_REGISTRATION_SERVICE_TOKEN
+  t.after(() => {
+    if (originalBinding === undefined) delete process.env.SPRING_REGISTRATION_BINDING_URL
+    else process.env.SPRING_REGISTRATION_BINDING_URL = originalBinding
+  })
+  assert.equal(springRegistrationEnabled(), false)
+  process.env.SPRING_REGISTRATION_SERVICE_TOKEN = configuredToken
+  assert.equal(springRegistrationEnabled(), true)
+  assert.equal((await springSeatChange({ action: 'register', id: 12 }, digest)).status, 'confirmed')
+})

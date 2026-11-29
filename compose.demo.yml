@@ -4,8 +4,8 @@ x-spring: &spring
   image: terrapin-demo-spring
   restart: unless-stopped
   depends_on:
-    db:
-      condition: service_healthy
+    db-bootstrap:
+      condition: service_completed_successfully
   environment:
     CEMS_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
     CEMS_DB_USER: terrapin_catalog
@@ -19,6 +19,10 @@ x-spring: &spring
     CEMS_APPROVAL_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
     CEMS_APPROVAL_DB_PASSWORD: ${DEMO_APPROVAL_PASSWORD:?Run scripts/compose-demo.sh}
     CEMS_APPROVAL_SERVICE_TOKEN: ${DEMO_APPROVAL_TOKEN:?Run scripts/compose-demo.sh}
+    CEMS_REGISTRATION_ENABLED: 'true'
+    CEMS_REGISTRATION_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
+    CEMS_REGISTRATION_DB_PASSWORD: ${DEMO_REGISTRATION_PASSWORD:?Run scripts/compose-demo.sh}
+    CEMS_REGISTRATION_SERVICE_TOKEN: ${DEMO_REGISTRATION_TOKEN:?Run scripts/compose-demo.sh}
   healthcheck:
     test: [CMD, curl, --fail, --silent, 'http://127.0.0.1:8080/actuator/health/readiness']
     interval: 5s
@@ -33,18 +37,8 @@ services:
     environment:
       POSTGRES_DB: terrapin_demo
       POSTGRES_PASSWORD: ${DEMO_OWNER_PASSWORD:?Run scripts/compose-demo.sh}
-      DEMO_RUNTIME_PASSWORD: ${DEMO_RUNTIME_PASSWORD:?Run scripts/compose-demo.sh}
-      DEMO_CATALOG_PASSWORD: ${DEMO_CATALOG_PASSWORD:?Run scripts/compose-demo.sh}
-      DEMO_IDENTITY_PASSWORD: ${DEMO_IDENTITY_PASSWORD:?Run scripts/compose-demo.sh}
-      DEMO_APPROVAL_PASSWORD: ${DEMO_APPROVAL_PASSWORD:?Run scripts/compose-demo.sh}
     volumes:
       - demo-db:/var/lib/postgresql/data
-      - ./deploy/compose/db-init.sh:/docker-entrypoint-initdb.d/10-terrapin.sh:ro
-      - ./lib/schema.sql:/opt/cems/schema.sql:ro
-      - ./lib/runtime-grants.sql:/opt/cems/runtime-grants.sql:ro
-      - ./backend/sql/catalog-grants.sql:/opt/cems/catalog-grants.sql:ro
-      - ./backend/sql/identity-grants.sql:/opt/cems/identity-grants.sql:ro
-      - ./backend/sql/approval-grants.sql:/opt/cems/approval-grants.sql:ro
     healthcheck:
       test: [CMD, pg_isready, -h, '127.0.0.1', -U, postgres, -d, terrapin_demo]
       interval: 3s
@@ -52,13 +46,39 @@ services:
       retries: 15
     networks: [data]
 
+  db-bootstrap:
+    image: postgres:16-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    command: [bash, /opt/cems/db-init.sh]
+    environment:
+      PGHOST: db
+      PGPASSWORD: ${DEMO_OWNER_PASSWORD:?Run scripts/compose-demo.sh}
+      POSTGRES_USER: postgres
+      POSTGRES_DB: terrapin_demo
+      DEMO_RUNTIME_PASSWORD: ${DEMO_RUNTIME_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_CATALOG_PASSWORD: ${DEMO_CATALOG_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_IDENTITY_PASSWORD: ${DEMO_IDENTITY_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_APPROVAL_PASSWORD: ${DEMO_APPROVAL_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_REGISTRATION_PASSWORD: ${DEMO_REGISTRATION_PASSWORD:?Run scripts/compose-demo.sh}
+    volumes:
+      - ./deploy/compose/db-init.sh:/opt/cems/db-init.sh:ro
+      - ./lib/schema.sql:/opt/cems/schema.sql:ro
+      - ./lib/runtime-grants.sql:/opt/cems/runtime-grants.sql:ro
+      - ./backend/sql/catalog-grants.sql:/opt/cems/catalog-grants.sql:ro
+      - ./backend/sql/identity-grants.sql:/opt/cems/identity-grants.sql:ro
+      - ./backend/sql/approval-grants.sql:/opt/cems/approval-grants.sql:ro
+      - ./backend/sql/registration-grants.sql:/opt/cems/registration-grants.sql:ro
+    networks: [data]
+
   seed:
     image: terrapin-demo-next
     pull_policy: never
     command: [node, scripts/setup.mjs]
     depends_on:
-      db:
-        condition: service_healthy
+      db-bootstrap:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://postgres:${DEMO_OWNER_PASSWORD:?Run scripts/compose-demo.sh}@db:5432/terrapin_demo
       BOOTSTRAP_EMAIL: coordinator-demo@umd.edu
@@ -82,6 +102,8 @@ services:
       SPRING_SESSION_SERVICE_TOKEN: ${DEMO_SESSION_TOKEN:?Run scripts/compose-demo.sh}
       SPRING_APPROVAL_URL: https://nginx:8443
       SPRING_APPROVAL_SERVICE_TOKEN: ${DEMO_APPROVAL_TOKEN:?Run scripts/compose-demo.sh}
+      SPRING_REGISTRATION_URL: https://nginx:8443
+      SPRING_REGISTRATION_SERVICE_TOKEN: ${DEMO_REGISTRATION_TOKEN:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/.local/ca.crt:/tls/ca.crt:ro
     healthcheck:

@@ -60,7 +60,7 @@ The prototype uses in-app notifications and sample venues. The [requirements and
 
 ## Spring Boot staging
 
-Spring Boot and Java 21 can serve the Explore listing and venue filters, resolve sessions, and process administrator approvals in local or staging environments. Enable each service independently and share a staging database with separate runtime roles. Production currently handles workflows through Next.js. [Spring Boot setup](backend/README.md)
+Spring Boot and Java 21 can serve the Explore listing and venue filters, resolve sessions, process administrator approvals, and handle registration and seat changes in local or staging environments. Enable each service independently and share a staging database with separate runtime roles. Production currently handles workflows through Next.js. [Spring Boot setup](backend/README.md)
 
 For the technical demo, run Next.js, two Spring Boot instances, Nginx, and PostgreSQL 16 together. The demo uses local TLS, its own sample data, and generated credentials. [Docker Compose demo](backend/README.md#docker-compose-demo)
 

@@ -5,8 +5,17 @@ umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
 state="$root/deploy/compose/.local"
 mkdir -p "$state"
+secrets=(OWNER_PASSWORD RUNTIME_PASSWORD CATALOG_PASSWORD IDENTITY_PASSWORD APPROVAL_PASSWORD
+    REGISTRATION_PASSWORD SESSION_TOKEN APPROVAL_TOKEN REGISTRATION_TOKEN)
 
-if [[ ! -s "$state/demo.env" || ! -s "$state/ca.crt" || ! -s "$state/server.crt" || ! -s "$state/server.key" ]]; then
+demo_env_ready() {
+    [[ -s "$state/demo.env" ]] || return 1
+    for key in "${secrets[@]}"; do
+        grep -q "^DEMO_${key}=" "$state/demo.env" || return 1
+    done
+}
+
+if ! demo_env_ready || [[ ! -s "$state/ca.crt" || ! -s "$state/server.crt" || ! -s "$state/server.key" ]]; then
     lock="$state/setup.lock"
     if ! mkdir "$lock"; then
         printf 'Another demo setup is using %s. Retry after it finishes.\n' "$state" >&2
@@ -16,14 +25,18 @@ if [[ ! -s "$state/demo.env" || ! -s "$state/ca.crt" || ! -s "$state/server.crt"
     trap 'rm -rf "$scratch"; rmdir "$lock"' EXIT
     if [[ ! -s "$state/demo.env" ]]; then
         printf 'DEMO_PROJECT_NAME=terrapin-spring-demo-%s\n' "$(openssl rand -hex 4)" > "$scratch/demo.env"
-        for key in OWNER_PASSWORD RUNTIME_PASSWORD CATALOG_PASSWORD IDENTITY_PASSWORD APPROVAL_PASSWORD SESSION_TOKEN APPROVAL_TOKEN; do
-            value=$(openssl rand -hex 32)
-            printf 'DEMO_%s=%s\n' "$key" "$value"
-        done >> "$scratch/demo.env"
         value=$(openssl rand -hex 16)
         printf 'DEMO_COORDINATOR_PASSWORD=Demo1%s\n' "$value" >> "$scratch/demo.env"
-        mv "$scratch/demo.env" "$state/demo.env"
+    else
+        cat "$state/demo.env" > "$scratch/demo.env"
     fi
+    for key in "${secrets[@]}"; do
+        if ! grep -q "^DEMO_${key}=" "$scratch/demo.env"; then
+            value=$(openssl rand -hex 32)
+            printf 'DEMO_%s=%s\n' "$key" "$value" >> "$scratch/demo.env"
+        fi
+    done
+    mv "$scratch/demo.env" "$state/demo.env"
 
     if [[ ! -s "$state/ca.crt" || ! -s "$state/server.crt" || ! -s "$state/server.key" ]]; then
         openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 -subj '/CN=Terrapin local demo CA' \
