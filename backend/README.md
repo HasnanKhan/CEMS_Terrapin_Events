@@ -78,6 +78,12 @@ Apply [the inbox grants](sql/notification-grants.sql) as the database owner afte
 
 After confirming a seat or promoting a waitlisted attendee, sign in as that attendee and open Inbox. Spring returns the latest 100 messages for the active session's account. To roll back the integration, remove `SPRING_INBOX_URL` and `SPRING_INBOX_SERVICE_TOKEN` from Next.js and redeploy.
 
+## Stage scheduled cleanup
+
+Create the `terrapin_maintenance` runtime login and apply [the maintenance grants](sql/maintenance-grants.sql) as the database owner. Set `CEMS_MAINTENANCE_ENABLED=true`, `CEMS_MAINTENANCE_DB_URL`, and `CEMS_MAINTENANCE_DB_PASSWORD` on Spring. Set a new 64-character lowercase hexadecimal token as `CEMS_MAINTENANCE_SERVICE_TOKEN` on Spring and `SPRING_MAINTENANCE_SERVICE_TOKEN` on Next.js. Vercel supplies `SPRING_MAINTENANCE_BINDING_URL` when the preview manifest is used. Standalone staging uses `SPRING_MAINTENANCE_URL`.
+
+The existing Next.js cron route still checks `CRON_SECRET`. Spring then removes up to 1,000 expired sessions and 1,000 stale rate-limit counters in one transaction, skipping active locks. The separate staging manifest leaves the recurring schedule off. Set a separate Preview `CRON_SECRET` to exercise the staging cron route over HTTPS with disposable rows. The Compose demo generates its own cron secret and supports `./scripts/compose-demo.sh cleanup`.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
@@ -119,7 +125,9 @@ Verify in the browser by submitting a draft, clicking **Approve and publish** as
 
 ## Verify
 
-Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, approval, registration, and event logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), [approval](src/test/resources/approval-fixtures.sql), [registration](src/test/resources/registration-fixtures.sql), and [event fixtures](src/test/resources/event-management-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the five database connections and four service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
+Create a fresh disposable PostgreSQL database with the schema and the catalog, identity, approval, registration, event, and inbox logins and grants above. Apply the test fixtures in the order shown in the [Spring CI workflow](../.github/workflows/spring-backend.yml). Create a second disposable database named `terrapin_maintenance_test` with the schema, maintenance login, and its grants. Give the cleanup test the JDBC URL of that database.
+
+Run `./mvnw clean verify` from `backend` with the configured database connections and service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. CI runs these checks on PostgreSQL 16.
 
 JaCoCo enforces 80% aggregate Java source line coverage across the Maven test run, including PostgreSQL integration tests. A line is covered when the tests execute an instruction mapped to it. Branch coverage appears in the report. Open `target/site/jacoco/index.html` locally or download the `spring-coverage` artifact from GitHub Actions for the HTML and XML reports.
 

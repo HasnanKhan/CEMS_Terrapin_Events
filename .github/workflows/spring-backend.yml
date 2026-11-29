@@ -52,6 +52,9 @@ jobs:
       CEMS_INBOX_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_INBOX_DB_PASSWORD: terrapin_notification_test
       CEMS_INBOX_SERVICE_TOKEN: 'cd9876543210abefcd9876543210abefcd9876543210abefcd9876543210abef'
+      CEMS_MAINTENANCE_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_maintenance_test
+      CEMS_MAINTENANCE_DB_PASSWORD: terrapin_maintenance_test
+      CEMS_MAINTENANCE_SERVICE_TOKEN: 'de9876543210abfcde9876543210abfcde9876543210abfcde9876543210abfc'
       CEMS_TEST_DB_OWNER_USER: terrapin
       CEMS_TEST_DB_OWNER_PASSWORD: terrapin_test
     steps:
@@ -76,6 +79,7 @@ jobs:
             printf "CREATE ROLE terrapin_registration LOGIN PASSWORD 'terrapin_registration_test';\n"
             printf "CREATE ROLE terrapin_event LOGIN PASSWORD 'terrapin_event_test';\n"
             printf "CREATE ROLE terrapin_notification LOGIN PASSWORD 'terrapin_notification_test';\n"
+            printf "CREATE ROLE terrapin_maintenance LOGIN PASSWORD 'terrapin_maintenance_test';\n"
             cat backend/sql/catalog-grants.sql backend/sql/identity-grants.sql backend/sql/approval-grants.sql \
               backend/sql/registration-grants.sql backend/sql/registration-reads.sql backend/sql/event-management-grants.sql \
               backend/sql/notification-grants.sql \
@@ -83,6 +87,9 @@ jobs:
               backend/src/test/resources/approval-fixtures.sql backend/src/test/resources/registration-fixtures.sql \
               backend/src/test/resources/event-management-fixtures.sql backend/src/test/resources/notification-fixtures.sql
           } | docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_spring_test -v ON_ERROR_STOP=1
+          docker exec "$POSTGRES_CONTAINER" createdb -U terrapin terrapin_maintenance_test
+          cat lib/schema.sql backend/sql/maintenance-grants.sql |
+            docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_maintenance_test -v ON_ERROR_STOP=1
       - name: Verify Spring Boot
         working-directory: backend
         run: |

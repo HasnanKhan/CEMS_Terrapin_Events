@@ -29,6 +29,12 @@
           "service": "spring",
           "format": "url",
           "env": "SPRING_INBOX_BINDING_URL"
+        },
+        {
+          "type": "service",
+          "service": "spring",
+          "format": "url",
+          "env": "SPRING_MAINTENANCE_BINDING_URL"
         }
       ]
     },
