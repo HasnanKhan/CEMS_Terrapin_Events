@@ -17,14 +17,14 @@ import java.util.regex.Pattern;
 @ConditionalOnProperty(name = "cems.session.enabled", havingValue = "true")
 class SessionController {
     private static final Pattern HEX_DIGEST = Pattern.compile("[0-9a-f]{64}");
-    private final SessionRepository repository;
+    private final SessionService sessions;
     private final byte[] bearer;
 
-    SessionController(SessionRepository repository, @Value("${cems.session.service-token}") String token) {
+    SessionController(SessionService sessions, @Value("${cems.session.service-token}") String token) {
         if (!HEX_DIGEST.matcher(token).matches()) {
             throw new IllegalArgumentException("Configure a 64-character hexadecimal Spring session service token");
         }
-        this.repository = repository;
+        this.sessions = sessions;
         bearer = ("Bearer " + token).getBytes(StandardCharsets.US_ASCII);
     }
 
@@ -38,7 +38,7 @@ class SessionController {
             return ResponseEntity.badRequest().build();
         }
         try {
-            var session = repository.resolve(hash);
+            var session = sessions.resolve(hash);
             return session == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(session);
         } catch (DataAccessException unavailable) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
