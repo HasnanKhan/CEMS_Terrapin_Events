@@ -1,8 +1,19 @@
 # Terrapin Events
 
-Terrapin Events is a University of Maryland course prototype for discovering, approving, and registering for campus events. The [live demo](https://cemsterrapinevents.vercel.app) runs Next.js on Vercel with PostgreSQL on Neon. Use fictional accounts and events.
+Terrapin Events is a University of Maryland course prototype for discovering, approving, and registering for campus events. The [live site](https://cemsterrapinevents.vercel.app) serves a Next.js UI backed by a private Spring Boot container and Neon PostgreSQL. Use fictional accounts and events.
 
-[Run locally](#run-locally) · [Try Spring Boot](#spring-boot-staging) · [Run tests](#prototype-verification) · [Deploy](#deploy-to-vercel-and-neon)
+[Live demo guide](docs/live-demo.md) · [Find files](docs/README.md) · [Run locally](#run-locally) · [Run tests](#prototype-verification) · [Deploy](#deploy-to-vercel-and-neon)
+
+## Repository map
+
+| Find | Start here |
+| --- | --- |
+| UI, form actions, and public HTTP routes | [Next.js app](app/) |
+| Server adapters and the local JavaScript backend | [Server libraries](lib/) |
+| Spring Boot services and PostgreSQL grants | [Java packages](backend/src/main/java/edu/umd/cems/) · [SQL grants](backend/sql/) |
+| Public and local deployment | [Vercel configuration](vercel.json) · [Docker Compose demo](compose.demo.yml) |
+| Browser, Node, and Java verification | [Node and browser tests](tests/) · [Java tests](backend/src/test/java/edu/umd/cems/) · [GitHub Actions](.github/workflows/) |
+| Requirements, code traceability, and demo evidence | [Documentation index](docs/README.md) · [Conformance matrix](docs/prototype-verification.md#architecture-conformance) |
 
 ## Run locally
 
@@ -58,11 +69,11 @@ Use a dedicated Neon database or branch for development. Copy the pooled connect
 
 The prototype uses in-app notifications and sample venues. The [requirements and conformance record](docs/prototype-verification.md) identifies full-system features and open acceptance checks. Demo signup checks email format and domain. A real-user pilot needs verified identities.
 
-## Spring Boot staging
+## Spring Boot deployments
 
 Spring Boot and Java 21 handle MVP workflows. Next.js serves the UI and forwards app requests to Spring, which connects to PostgreSQL. The production manifest deploys both services to Vercel and routes public traffic through Next.js. [Spring Boot setup](backend/README.md)
 
-For the technical demo, run Next.js, two Spring Boot instances, Nginx, and PostgreSQL 16 together. The demo uses local TLS, its own sample data, and generated credentials. [Docker Compose demo](backend/README.md#docker-compose-demo)
+Use the [live demo guide](docs/live-demo.md) for the presentation. Docker Compose provides separate local evidence for the Nginx topology and failover. It runs Next.js, two Spring Boot instances, Nginx, and PostgreSQL 16 with local TLS and its own sample data. [Docker Compose demo](backend/README.md#docker-compose-demo)
 
 ## Prototype verification
 
@@ -125,7 +136,7 @@ For an existing deployment, apply the schema and the updated registration grants
 - **Daily cleanup.** Set a random server-only `CRON_SECRET` in the Vercel Production environment before deploying. Vercel calls the cleanup route once a day during the 09:00 UTC hour. Each call removes up to 1,000 expired sessions and 1,000 rate-limit counters inactive for over an hour. Verify the first successful invocation in the Vercel logs. [Vercel cron setup](https://vercel.com/docs/cron-jobs/manage-cron-jobs)
 - **Audit and recovery.** Retain audit history for at least a year and monitor daily backups. Record restore time and data loss from an isolated restore drill.
 - **Readiness.** In the full stack, `GET /api/health` checks Spring readiness through the private binding. It returns HTTP 503 if the check fails.
-- **Release checks.** Pull requests into `main` require the PostgreSQL and Chromium check and the Java 21 and PostgreSQL check. The [GitHub ruleset definition](.github/main-release-ruleset.json) records the required jobs and branch protections. Preview deploys use the separate `pr-preview` Neon branch with a restricted runtime login. Apply Preview schema changes from a maintenance environment.
+- **Release checks.** Pull requests into `main` require the PostgreSQL and Chromium check and the Java 21 and PostgreSQL check. The [GitHub ruleset definition](.github/main-release-ruleset.json) records the required jobs and branch protections. Run hosted workflow tests in an [isolated Spring preview](backend/README.md#vercel-spring-preview).
 - **Browser policy.** Each rendered application view receives a fresh script nonce. Static error responses keep a baseline policy. Test sign-in and event workflows after changes to hydration, scripts, or styles.
 
 For a pilot with real users, establish verified identity and admin MFA, approved student data and audit handling, monitored backups and incident ownership. Verify screen-reader accessibility and hosted capacity before rollout. The [conformance record](docs/prototype-verification.md) tracks these findings and the remaining architecture work.

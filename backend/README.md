@@ -1,6 +1,8 @@
 # Terrapin Events Spring backend
 
-The backend uses Spring Boot 3 and Java 21. It runs alongside the Next.js application during the migration. The live Vercel app still connects directly to PostgreSQL.
+The backend uses Spring Boot 3 and Java 21. In production, Next.js calls Spring through a private Vercel service binding. Spring connects to Neon PostgreSQL through restricted database roles.
+
+[Find a Java package](../docs/README.md#follow-a-feature-from-the-ui-to-spring) · [Docker Compose demo](#docker-compose-demo) · [Vercel rollout](#production-rollout) · [Run backend tests](#verify)
 
 ## Run locally
 
@@ -26,7 +28,7 @@ Start Spring against the same PostgreSQL database as the staging Next.js app, us
 
 This setting switches the Explore event list and venue filter to Spring. Event detail in the browser continues to use the Next.js service. If Spring is unavailable, Explore shows a temporary error. Clear the setting and restart or redeploy Next.js to switch the listing back to PostgreSQL reads through Next.js.
 
-Monitor Spring's readiness probe separately in staging. The Next.js `/api/health` route checks its PostgreSQL connection.
+Monitor Spring's readiness probe separately when enabling only the catalog adapter. With the shared `SPRING_BACKEND_URL` binding, the Next.js `/api/health` route checks Spring readiness.
 
 ## Stage session resolution
 
