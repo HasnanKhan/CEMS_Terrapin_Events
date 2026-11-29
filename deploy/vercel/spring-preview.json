@@ -17,6 +17,12 @@
           "service": "spring",
           "format": "url",
           "env": "SPRING_REGISTRATION_BINDING_URL"
+        },
+        {
+          "type": "service",
+          "service": "spring",
+          "format": "url",
+          "env": "SPRING_EVENTS_BINDING_URL"
         }
       ]
     },

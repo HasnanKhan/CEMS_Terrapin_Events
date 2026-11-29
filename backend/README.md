@@ -64,6 +64,14 @@ Apply the [registration read grants](sql/registration-reads.sql) after the write
 
 To roll back the integration, remove `SPRING_REGISTRATION_URL` and `SPRING_REGISTRATION_SERVICE_TOKEN` from Next.js and redeploy. Existing registrations and cancellations remain readable with either path.
 
+## Stage organizer draft management
+
+Create a separate `terrapin_event` login with no role memberships and apply [the organizer draft grants](sql/event-management-grants.sql). Set `CEMS_EVENTS_ENABLED=true`, `CEMS_EVENTS_DB_URL`, and `CEMS_EVENTS_DB_PASSWORD` on Spring. Set a new 64-character lowercase hexadecimal secret as `CEMS_EVENTS_SERVICE_TOKEN` on Spring and `SPRING_EVENTS_SERVICE_TOKEN` on Next.js. The Vercel preview binding supplies `SPRING_EVENTS_BINDING_URL`. Standalone staging uses `SPRING_EVENTS_URL` set to the Spring HTTPS origin.
+
+Spring accepts organizer draft creation, draft edits, and submission. The event transaction checks the live organizer session, ownership, venue capacity, and Eastern calendar times. The organizer account lock serializes submissions at the five-pending limit. The organizer workspace and approval queue continue to display the same stored state.
+
+Remove `SPRING_EVENTS_URL` and `SPRING_EVENTS_SERVICE_TOKEN` and redeploy Next.js to use its organizer writes again.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
@@ -105,7 +113,7 @@ Verify in the browser by submitting a draft, clicking **Approve and publish** as
 
 ## Verify
 
-Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, approval, and registration logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), [approval](src/test/resources/approval-fixtures.sql), and [registration fixtures](src/test/resources/registration-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the four database connections and the three service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
+Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, approval, registration, and event logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), [approval](src/test/resources/approval-fixtures.sql), [registration](src/test/resources/registration-fixtures.sql), and [event fixtures](src/test/resources/event-management-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the five database connections and four service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
 
 JaCoCo enforces 80% aggregate Java source line coverage across the Maven test run, including PostgreSQL integration tests. A line is covered when the tests execute an instruction mapped to it. Branch coverage appears in the report. Open `target/site/jacoco/index.html` locally or download the `spring-coverage` artifact from GitHub Actions for the HTML and XML reports.
 

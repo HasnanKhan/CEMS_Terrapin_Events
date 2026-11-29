@@ -23,6 +23,10 @@ x-spring: &spring
     CEMS_REGISTRATION_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
     CEMS_REGISTRATION_DB_PASSWORD: ${DEMO_REGISTRATION_PASSWORD:?Run scripts/compose-demo.sh}
     CEMS_REGISTRATION_SERVICE_TOKEN: ${DEMO_REGISTRATION_TOKEN:?Run scripts/compose-demo.sh}
+    CEMS_EVENTS_ENABLED: 'true'
+    CEMS_EVENTS_DB_URL: jdbc:postgresql://db:5432/terrapin_demo
+    CEMS_EVENTS_DB_PASSWORD: ${DEMO_EVENTS_PASSWORD:?Run scripts/compose-demo.sh}
+    CEMS_EVENTS_SERVICE_TOKEN: ${DEMO_EVENTS_TOKEN:?Run scripts/compose-demo.sh}
   healthcheck:
     test: [CMD, curl, --fail, --silent, 'http://127.0.0.1:8080/actuator/health/readiness']
     interval: 5s
@@ -62,6 +66,7 @@ services:
       DEMO_IDENTITY_PASSWORD: ${DEMO_IDENTITY_PASSWORD:?Run scripts/compose-demo.sh}
       DEMO_APPROVAL_PASSWORD: ${DEMO_APPROVAL_PASSWORD:?Run scripts/compose-demo.sh}
       DEMO_REGISTRATION_PASSWORD: ${DEMO_REGISTRATION_PASSWORD:?Run scripts/compose-demo.sh}
+      DEMO_EVENTS_PASSWORD: ${DEMO_EVENTS_PASSWORD:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/db-init.sh:/opt/cems/db-init.sh:ro
       - ./lib/schema.sql:/opt/cems/schema.sql:ro
@@ -71,6 +76,7 @@ services:
       - ./backend/sql/approval-grants.sql:/opt/cems/approval-grants.sql:ro
       - ./backend/sql/registration-grants.sql:/opt/cems/registration-grants.sql:ro
       - ./backend/sql/registration-reads.sql:/opt/cems/registration-reads.sql:ro
+      - ./backend/sql/event-management-grants.sql:/opt/cems/event-management-grants.sql:ro
     networks: [data]
 
   seed:
@@ -105,6 +111,8 @@ services:
       SPRING_APPROVAL_SERVICE_TOKEN: ${DEMO_APPROVAL_TOKEN:?Run scripts/compose-demo.sh}
       SPRING_REGISTRATION_URL: https://nginx:8443
       SPRING_REGISTRATION_SERVICE_TOKEN: ${DEMO_REGISTRATION_TOKEN:?Run scripts/compose-demo.sh}
+      SPRING_EVENTS_URL: https://nginx:8443
+      SPRING_EVENTS_SERVICE_TOKEN: ${DEMO_EVENTS_TOKEN:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/.local/ca.crt:/tls/ca.crt:ro
     healthcheck:

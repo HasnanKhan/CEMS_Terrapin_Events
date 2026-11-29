@@ -34,6 +34,7 @@ const springCatalog = testSpringOrigin('TEST_SPRING_CATALOG_URL')
 const springSession = testSpringService('SESSION')
 const springApproval = testSpringService('APPROVAL')
 const springRegistration = testSpringService('REGISTRATION')
+const springEvents = testSpringService('EVENTS')
 
 const baseURL = 'http://localhost:3117'
 export default defineConfig({
@@ -64,7 +65,9 @@ export default defineConfig({
       SPRING_APPROVAL_URL: springApproval.origin,
       SPRING_APPROVAL_SERVICE_TOKEN: springApproval.token,
       SPRING_REGISTRATION_URL: springRegistration.origin,
-      SPRING_REGISTRATION_SERVICE_TOKEN: springRegistration.token
+      SPRING_REGISTRATION_SERVICE_TOKEN: springRegistration.token,
+      SPRING_EVENTS_URL: springEvents.origin,
+      SPRING_EVENTS_SERVICE_TOKEN: springEvents.token
     }
   }
 })
