@@ -19,8 +19,8 @@ as $$
         )
         returning account_id
     )
-    insert into public.notifications(account_id, event_id, kind, message)
-    select account_id, event_key, 'promoted', 'A seat opened for ' || event_title || '. You’re confirmed.'
+    select public.deliver_in_app_notification(
+        account_id, event_key, 'promoted', 'A seat opened for ' || event_title || '. You’re confirmed.')
     from promoted;
 $$;
 
@@ -145,8 +145,7 @@ begin
         if registration_state = 'confirmed' then
             perform cems_registration.promote_waiting(event_key, 1, subject.title);
         end if;
-        insert into public.notifications(account_id, event_id, kind, message)
-        values (actor, event_key, 'cancelled', case when registration_state = 'waitlisted'
+        perform public.deliver_in_app_notification(actor, event_key, 'cancelled', case when registration_state = 'waitlisted'
             then 'You left the waitlist for ' || subject.title || '.'
             else 'Your registration for ' || subject.title || ' was cancelled.' end);
         return jsonb_build_object('result', case when registration_state = 'waitlisted' then 'LEFT_WAITLIST' else 'CANCELLED' end,
@@ -166,13 +165,12 @@ begin
         return jsonb_build_object('result', 'DUPLICATE_REGISTRATION');
     end if;
     if registration_state = 'confirmed' then
-        insert into public.notifications(account_id, event_id, kind, message)
-        values (actor, event_key, 'confirmed', 'You’re registered for ' || subject.title || '.');
+        perform public.deliver_in_app_notification(actor, event_key, 'confirmed', 'You’re registered for ' || subject.title || '.');
         return jsonb_build_object('result', 'CONFIRMED', 'id', registration_key, 'status', 'confirmed');
     end if;
     select count(*) into position from public.registrations r where r.event_id = event_key and r.status = 'waitlisted';
-    insert into public.notifications(account_id, event_id, kind, message)
-    values (actor, event_key, 'waitlisted', 'You joined the waitlist for ' || subject.title || ' at position ' || position || '.');
+    perform public.deliver_in_app_notification(
+        actor, event_key, 'waitlisted', 'You joined the waitlist for ' || subject.title || ' at position ' || position || '.');
     return jsonb_build_object('result', 'WAITLISTED', 'id', registration_key, 'status', 'waitlisted', 'position', position);
 end;
 $$;

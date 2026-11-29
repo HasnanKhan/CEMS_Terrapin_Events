@@ -82,6 +82,15 @@ create table if not exists notifications (
   created_at timestamptz not null default now(),
   delivered_at timestamptz not null default now()
 );
+-- A transaction-owned delivery adapter for Spring's SQL operations and the local Node backend.
+create or replace function public.deliver_in_app_notification(recipient integer, event_key integer, notice_kind text, notice_message text)
+returns void language sql set search_path = pg_catalog, pg_temp
+as $$
+  insert into public.notifications(account_id, event_id, kind, message)
+  values (recipient, event_key, notice_kind, notice_message);
+$$;
+revoke all on function public.deliver_in_app_notification(integer, integer, text, text) from public;
+
 create table if not exists rate_limits (
   scope text not null,
   subject text not null,

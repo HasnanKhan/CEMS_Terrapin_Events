@@ -67,6 +67,10 @@ class IngressAuditHttpTest {
                 .isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(send(Map.of("action", "login", "target", "freeform", "outcome", "invalid"), null, null, token).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(send(Map.of("action", "unknown_action", "outcome", "denied"), null, null, token).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(send(Map.of("action", "unknown_action", "target", "42", "outcome", "denied"), null, null, token).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
         try (var db = DriverManager.getConnection(url, "terrapin_audit", password);
              var query = db.createStatement()) {
             for (String sql : new String[]{"select * from public.audit_entries", "select token_hash from public.sessions",

@@ -70,8 +70,8 @@ begin
     update public.events set status = 'published' where id = requested_event_id;
     insert into public.audit_entries(actor_id, action, target, outcome, source_ip)
     values (approver_id, 'event_approval', requested_event_id::text, 'success', host(request_ip));
-    insert into public.notifications(account_id, event_id, kind, message)
-    values (subject.owner_id, subject.id, 'approved', 'Your event ' || subject.title || ' was approved and published.');
+    perform public.deliver_in_app_notification(
+        subject.owner_id, subject.id, 'approved', 'Your event ' || subject.title || ' was approved and published.');
     return 'PUBLISHED';
 end;
 $$;
