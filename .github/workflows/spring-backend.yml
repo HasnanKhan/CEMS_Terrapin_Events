@@ -89,7 +89,7 @@ jobs:
             printf "CREATE ROLE terrapin_account_admin LOGIN PASSWORD 'terrapin_account_admin_test';\n"
             printf "CREATE ROLE terrapin_auth LOGIN PASSWORD 'terrapin_auth_test';\n"
             cat backend/sql/catalog-grants.sql backend/sql/identity-grants.sql backend/sql/approval-grants.sql \
-              backend/sql/registration-grants.sql backend/sql/registration-reads.sql backend/sql/event-management-grants.sql \
+              backend/sql/registration-grants.sql backend/sql/registration-reads.sql backend/sql/event-management-grants.sql backend/sql/event-reads.sql \
               backend/sql/notification-grants.sql backend/sql/account-administration-grants.sql backend/sql/authentication-grants.sql \
               backend/src/test/resources/catalog-fixtures.sql backend/src/test/resources/session-fixtures.sql \
               backend/src/test/resources/approval-fixtures.sql backend/src/test/resources/registration-fixtures.sql \
@@ -156,7 +156,7 @@ jobs:
             TEST_SPRING_ACCOUNTS_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_ACCOUNTS_SERVICE_TOKEN="$CEMS_ACCOUNTS_SERVICE_TOKEN" \
             TEST_SPRING_AUTH_URL="$TEST_SPRING_CATALOG_URL" TEST_SPRING_AUTH_SERVICE_TOKEN="$CEMS_AUTH_SERVICE_TOKEN" \
-            npm run test:browser -- mvp.spec.js mvp-api.spec.js event-directory.spec.js account-access.spec.js action-feedback.spec.js \
+            npm run test:browser -- mvp.spec.js mvp-api.spec.js event-directory.spec.js account-access.spec.js action-feedback.spec.js role-visibility.spec.js \
               --output=test-results/spring-shared-database
           kill "$spring_pid"
           wait "$spring_pid" || true

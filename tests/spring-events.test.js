@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { register } from 'node:module'
 import test from 'node:test'
-import { springDraftChange, springEventsEnabled } from '../lib/spring-events.js'
-import { runRequest } from './support/request.js'
+import { tokenHash } from '../lib/password.js'
+import { springDraftChange, springEventRead, springEventsEnabled } from '../lib/spring-events.js'
+import { cookies, runRequest } from './support/request.js'
 
 register('./support/resolve.js', import.meta.url)
 
@@ -64,4 +65,62 @@ test('saves and submits through the authorized Spring event route and preserves 
   result = { result: 'SUBMITTED', id: 18 }
   await assert.rejects(springDraftChange({ action: 'submit', id: 17 }, digest),
     { status: 503, code: 'SERVICE_UNAVAILABLE' })
+})
+
+test('reads event details and account-scoped lists through Spring, with dates and denials preserved', async t => {
+  let body
+  const calls = []
+  const server = createServer(async (request, response) => {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    calls.push({ body: JSON.parse(Buffer.concat(chunks)), session: request.headers['x-cems-session-hash'] })
+    assert.equal(request.url, '/internal/events/read')
+    assert.equal(request.headers.authorization, 'Bearer ' + token)
+    assert.equal(request.headers.cookie, undefined)
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
+  })
+  process.env.SPRING_EVENTS_URL = await new Promise(resolve =>
+    server.listen(0, '127.0.0.1', () => resolve('http://127.0.0.1:' + server.address().port)))
+  process.env.SPRING_EVENTS_SERVICE_TOKEN = token
+  t.after(async () => {
+    delete process.env.SPRING_EVENTS_URL
+    delete process.env.SPRING_EVENTS_SERVICE_TOKEN
+    await new Promise(resolve => {
+      server.close(resolve)
+      server.closeAllConnections()
+    })
+  })
+  const { organizerEvents, approvalQueue, approvalOwners, visibleEvent } = await import('../lib/event/service.js')
+  const user = { id: 21 }
+  const eventDate = '2099-01-02T09:00:00-05:00'
+  const listed = { id: 17, owner_id: 22, status: 'published', title: 'Fixture event' }
+  await runRequest('127.0.0.1', async () => {
+    body = { result: 'OK', event: { ...listed, description: 'Sample', category: 'Academic', host: 'Test host',
+      venue_id: 1, venue: 'Test venue', capacity: 5, confirmed: 2, waiting: 0,
+      starts_at: eventDate, ends_at: eventDate, deadline: eventDate } }
+    const event = await visibleEvent(17, null)
+    assert.equal(event.starts_at.toISOString(), '2099-01-02T14:00:00.000Z')
+    assert.equal(calls.at(-1).session, undefined)
+    assert.equal(calls.at(-1).body.viewerId, null)
+    body = { result: 'NOT_FOUND' }
+    assert.equal(await visibleEvent(99, null), null)
+    body = { result: 'DENIED' }
+    assert.deepEqual(await springEventRead('detail', 17, null, null), { accessible: false })
+    cookies().set('terrapin_session', digest)
+    assert.equal((await approvalOwners(user)).rowCount, 0)
+    assert.equal(calls.at(-1).session, tokenHash(digest))
+    body = { result: 'OK', rows: [{ ...listed, venue: 'Test venue', starts_at: eventDate }] }
+    assert.equal((await organizerEvents(user)).rows[0].starts_at.getUTCHours(), 14)
+    body = { result: 'OK', rows: [{ ...listed, status: 'pending', organizer: 'Test organizer', submitted_at: null }] }
+    assert.deepEqual((await approvalQueue(user, 22)).rows, body.rows)
+    assert.deepEqual(calls.at(-1).body, { action: 'queue', id: 22, viewerId: 21 })
+    body = { result: 'OK', rows: [{ id: 0 }] }
+    await assert.rejects(approvalOwners(user), { status: 503 })
+    body = { result: 'OK', rows: [{ ...listed, venue: 'Test venue', starts_at: 'invalid' }] }
+    await assert.rejects(organizerEvents(user), { status: 503 })
+    body = { result: 'OK', event: { ...listed, starts_at: eventDate } }
+    await assert.rejects(visibleEvent(17, user), { status: 503 })
+    body = { result: 'OK', rows: [{ id: 22, name: 'Test organizer', email: 'test@umd.edu' }] }
+    assert.deepEqual((await approvalOwners(user)).rows, body.rows)
+  })
 })

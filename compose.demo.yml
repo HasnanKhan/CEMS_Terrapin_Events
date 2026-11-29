@@ -97,6 +97,7 @@ services:
       - ./backend/sql/registration-grants.sql:/opt/cems/registration-grants.sql:ro
       - ./backend/sql/registration-reads.sql:/opt/cems/registration-reads.sql:ro
       - ./backend/sql/event-management-grants.sql:/opt/cems/event-management-grants.sql:ro
+      - ./backend/sql/event-reads.sql:/opt/cems/event-reads.sql:ro
       - ./backend/sql/notification-grants.sql:/opt/cems/notification-grants.sql:ro
       - ./backend/sql/maintenance-grants.sql:/opt/cems/maintenance-grants.sql:ro
       - ./backend/sql/account-administration-grants.sql:/opt/cems/account-administration-grants.sql:ro

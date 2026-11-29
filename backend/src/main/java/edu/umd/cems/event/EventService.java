@@ -15,6 +15,10 @@ class EventService {
         this.repository = repository;
     }
 
+    String read(EventController.EventRead request, String hash) {
+        return repository.read(request.action(), request.id(), request.viewerId(), hash);
+    }
+
     Decision manage(String hash, DraftChange request, String sourceIp) {
         JsonNode draft = request.draft();
         Integer id = request.id();
