@@ -158,6 +158,8 @@ The [root production configuration](../vercel.json) deploys Next.js and Spring w
 
 Build a candidate with `vercel deploy --prod --skip-domain` from a committed snapshot. Run the workflow checks against the candidate, then use `vercel promote <deployment-id>`. Retain the previous deployment for rollback. The database schema, password hashes, and session cookies remain compatible. Git-based releases use the same root manifest. [Vercel staged deployments](https://vercel.com/docs/cli/deploying-from-cli#deploying-a-staged-production-build)
 
+For the event timeout and approval notification release, deploy the updated Spring and Next.js code before updating production SQL. It handles both the existing outcomes and the new `EVENT_BUSY` result. Apply the current schema and reapply the approval, registration, and event-management SQL to the same database so the indexes, timeout, and approval notice take effect. To roll back to an earlier application build, first restore the previous three SQL function definitions. The indexes can remain.
+
 ## Verify
 
 Create a fresh disposable PostgreSQL database with the schema and the runtime logins and grants above. Apply the test fixtures in the order shown in the [Spring CI workflow](../.github/workflows/spring-backend.yml). Create a second disposable database named `terrapin_maintenance_test` with the schema, maintenance login, and its grants. Give the cleanup test the JDBC URL of that database.

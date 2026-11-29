@@ -39,6 +39,7 @@ class ApprovalController {
                 case ACCESS_DENIED -> HttpStatus.FORBIDDEN;
                 case EVENT_NOT_FOUND -> HttpStatus.NOT_FOUND;
                 case EVENT_STARTED, APPROVAL_CLOSED -> HttpStatus.CONFLICT;
+                case EVENT_BUSY -> HttpStatus.SERVICE_UNAVAILABLE;
             };
             return ResponseEntity.status(status).body(new DecisionResult(result));
         } catch (DataAccessException unavailable) {

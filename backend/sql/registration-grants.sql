@@ -84,9 +84,15 @@ begin
         event_key := target_registration.event_id;
     end if;
 
-    select e.owner_id, e.title, e.status, e.starts_at, e.deadline, e.capacity, v.capacity as venue_capacity
-    into subject from public.events e join public.venues v on v.id = e.venue_id
-    where e.id = event_key for update of e;
+    begin
+        perform set_config('lock_timeout', '1s', true);
+        select e.owner_id, e.title, e.status, e.starts_at, e.deadline, e.capacity, v.capacity as venue_capacity
+        into subject from public.events e join public.venues v on v.id = e.venue_id
+        where e.id = event_key for update of e;
+        perform set_config('lock_timeout', '1500ms', true);
+    exception when lock_not_available then
+        return jsonb_build_object('result', 'EVENT_BUSY');
+    end;
 
     if not exists (
         with locked as materialized (

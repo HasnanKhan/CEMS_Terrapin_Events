@@ -40,6 +40,10 @@ create table if not exists events (
   submitted_at timestamptz,
   check (ends_at > starts_at and deadline <= starts_at)
 );
+create index if not exists events_status_start on events(status, starts_at);
+create index if not exists events_category on events(category);
+create index if not exists events_venue on events(venue_id);
+create index if not exists events_owner_status on events(owner_id, status);
 create table if not exists registrations (
   id integer generated always as identity primary key,
   event_id integer not null references events(id),

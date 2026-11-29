@@ -190,8 +190,8 @@ test('registration exposes safe API errors and requires a same-origin authentica
       await barrier.query('begin')
       await barrier.query('select id from events where id=$1 for update', [event.id])
       const started = performance.now()
-      const error = await expectError(await register(request, baseURL, event.id, attendee), 503, 'SERVICE_UNAVAILABLE')
-      expect(error.message).toBe('Could not be confirmed, please try again.')
+      const error = await expectError(await register(request, baseURL, event.id, attendee), 503, 'EVENT_BUSY')
+      expect(error.message).toBe('This event is busy. Try again.')
       expect(performance.now() - started).toBeLessThan(5000)
     } finally {
       try {

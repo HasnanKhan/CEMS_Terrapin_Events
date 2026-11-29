@@ -269,10 +269,31 @@ test('prototype workflows with PostgreSQL', { skip: !process.env.TEST_DATABASE_U
       assert.equal((await events.roster(eventId, administrator)).event.status, 'pending')
       await assert.rejects(events.register(organizer, eventId), /Registration is closed/)
       await events.changeEvent(administrator, eventId, 'approve', form({}))
+      await assert.rejects(events.changeEvent(administrator, eventId, 'approve', form({})), /Only pending/)
+      const approvalNotices = (await inbox(organizer)).rows.filter(notice => notice.event_id === eventId)
+      assert.deepEqual(approvalNotices.map(notice => notice.message), [
+        `Your event ${details.title} was approved and published.`
+      ])
       const { rows } = await events.publicEvents({ keyword: marker.toUpperCase(), category: 'Academic', venue: venue.id, page: 1 })
       assert.equal(rows.length, 1)
       assert.equal(rows[0].description, 'Updated description')
       assert.ok((await events.organizerEvents(organizer)).rows.some(row => row.id === eventId))
+    })
+
+    await t.test('reports event contention without creating a registration', async () => {
+      const attendee = await account('busy')
+      const blocker = await database().connect()
+      try {
+        await blocker.query('begin')
+        await blocker.query('select id from events where id=$1 for update', [eventId])
+        await assert.rejects(events.register(attendee, eventId), {
+          code: 'EVENT_BUSY', status: 503, message: 'This event is busy. Try again.'
+        })
+      } finally {
+        await blocker.query('rollback')
+        blocker.release()
+      }
+      assert.equal((await events.registration(attendee, eventId)).rowCount, 0)
     })
 
     await t.test('sign-out revokes a registration waiting on the event lock', async () => {
@@ -531,6 +552,7 @@ test('prototype workflows with PostgreSQL', { skip: !process.env.TEST_DATABASE_U
         from notifications where event_id=$1 order by id`, [eventId])
       const title = 'Test event ' + marker
       assert.deepEqual(rows.map(row => [row.kind, row.account_id, row.message]), [
+        ['approved', organizer.id, `Your event ${title} was approved and published.`],
         ['confirmed', confirmed.id, `You’re registered for ${title}.`],
         ...waiting.map((user, index) => ['waitlisted', user.id, `You joined the waitlist for ${title} at position ${index + 1}.`]),
         ['promoted', waiting[0].id, `A seat opened for ${title}. You’re confirmed.`],

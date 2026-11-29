@@ -16,5 +16,5 @@ class ApprovalService {
         return Result.valueOf(repository.publishPendingEvent(eventId, sessionHash, sourceIp));
     }
 
-    enum Result { PUBLISHED, SESSION_ENDED, ACCESS_DENIED, EVENT_NOT_FOUND, EVENT_STARTED, APPROVAL_CLOSED }
+    enum Result { PUBLISHED, SESSION_ENDED, ACCESS_DENIED, EVENT_NOT_FOUND, EVENT_STARTED, APPROVAL_CLOSED, EVENT_BUSY }
 }

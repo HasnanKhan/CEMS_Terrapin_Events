@@ -35,8 +35,14 @@ begin
     end if;
 
     -- Preserve the existing write lock order: account, event, then session.
-    select e.id, e.status, e.starts_at, e.deadline into subject
-    from public.events e where e.id = requested_event_id for update;
+    begin
+        perform set_config('lock_timeout', '1s', true);
+        select e.id, e.owner_id, e.title, e.status, e.starts_at, e.deadline into subject
+        from public.events e where e.id = requested_event_id for update;
+        perform set_config('lock_timeout', '1500ms', true);
+    exception when lock_not_available then
+        return 'EVENT_BUSY';
+    end;
     if not exists (
         with locked as materialized (
             select s.expires_at, s.absolute_expires_at
@@ -64,6 +70,8 @@ begin
     update public.events set status = 'published' where id = requested_event_id;
     insert into public.audit_entries(actor_id, action, target, outcome, source_ip)
     values (approver_id, 'event_approval', requested_event_id::text, 'success', host(request_ip));
+    insert into public.notifications(account_id, event_id, kind, message)
+    values (subject.owner_id, subject.id, 'approved', 'Your event ' || subject.title || ' was approved and published.');
     return 'PUBLISHED';
 end;
 $$;

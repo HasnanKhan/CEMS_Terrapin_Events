@@ -43,6 +43,7 @@ class EventService {
                 case ACCESS_DENIED, NOT_OWNER -> HttpStatus.FORBIDDEN;
                 case NOT_FOUND -> HttpStatus.NOT_FOUND;
                 case PENDING_LIMIT -> HttpStatus.CONFLICT;
+                case EVENT_BUSY -> HttpStatus.SERVICE_UNAVAILABLE;
                 default -> HttpStatus.BAD_REQUEST;
             };
         }
@@ -50,6 +51,6 @@ class EventService {
 
     enum Outcome {
         SAVED, SUBMITTED, SESSION_ENDED, ACCESS_DENIED, NOT_OWNER, NOT_FOUND, PENDING_LIMIT,
-        INVALID_REQUEST, BAD_CAPACITY, INVALID_DATES, DRAFT_CLOSED, EVENT_STARTED, SUBMISSION_CLOSED
+        INVALID_REQUEST, BAD_CAPACITY, INVALID_DATES, DRAFT_CLOSED, EVENT_STARTED, SUBMISSION_CLOSED, EVENT_BUSY
     }
 }

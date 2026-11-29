@@ -399,7 +399,7 @@ async function Inbox({ user }) {
   const result = await readAvailableView(inbox(user))
   if (result === viewUnavailable) return <Empty title="Inbox temporarily unavailable" heading="h1">Try again in a moment.</Empty>
   const { rows } = result
-  return <><PageHeading title="Inbox" description="Registration and waitlist updates appear here." />
+  return <><PageHeading title="Inbox" description="Approval, registration, and waitlist updates appear here." />
     {rows.length ? <ul className="rows">{rows.map(item => <li key={item.id} className="row"><div>
       <Link className="row-title" href={eventPath(item.event_id)}>{item.message}</Link><p>{dateText(item.delivered_at)} ET</p>
     </div></li>)}</ul> : <Empty title="You’re all caught up" />}</>
