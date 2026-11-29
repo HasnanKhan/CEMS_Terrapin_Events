@@ -58,3 +58,15 @@ A protected Vercel Preview of commit `463cc4b` ran on November 22, 2026 against 
 | SRS target | ≤3,000 ms | ≤3,000 ms | ≤3,000 ms | ≤2,000 ms | |
 
 The 100-user burst produced 20 confirmed seats and 80 waitlist places with zero duplicate or lost registrations and three FIFO promotions. The 10-user run produced five confirmed seats and five waitlist places with the same integrity result. An earlier attempt stopped when Vercel redirected some concurrent requests. The recorded runs removed the synthetic load fixtures and revoked the temporary access. The larger registration burst missed the p95 target by 207 ms. Sustained load and browser-rendered latency remain open.
+
+### November 28, 2026 retest
+
+The released application code from `4aabc92` was tested on loopback and on a protected Vercel Preview with its own Neon database. Each path received a warmed 100-request burst. Registration included the usual form submission, redirect, and full response body. An initial Preview attempt redirected seven concurrent reads to deployment protection. The completed retest used an authenticated Preview session. Synthetic fixtures and test access were removed after the runs.
+
+| Environment | Browse p95 | Search p95 | Detail p95 | Registration p95 | Registration max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Loopback PostgreSQL | 269 ms | 167 ms | 155 ms | 428 ms | 443 ms |
+| Protected Vercel Preview and Neon | 2,352 ms | 518 ms | 476 ms | 2,618 ms | 2,779 ms |
+| SRS target | ≤3,000 ms | ≤3,000 ms | ≤3,000 ms | ≤2,000 ms | |
+
+Both runs produced 20 confirmations, 80 waitlist entries, zero overbookings or duplicate or lost registrations, and three FIFO promotions. Hosted browse, search, and detail met their p95 targets. Hosted registration missed the target by 618 ms. The full sustained, two-instance protocol and browser-rendered latency remain open.
