@@ -55,12 +55,12 @@ The [backup workflow](../.github/workflows/db-backup.yml) runs daily at 05:27 UT
 
 | Setting | Scope and purpose |
 | --- | --- |
-| `BACKUP_DATABASE_URL` | Environment secret. Use a dedicated read-only backup login with a direct Neon connection and full TLS certificate verification. Verify that it can dump every application schema. |
+| `BACKUP_DATABASE_URL` | Environment secret. Use a dedicated read-only backup login and a direct Neon URI with `sslmode=verify-full`. Leave `sslrootcert` unset in the URI so the job uses the system trust store. Verify that the login can dump every application schema. |
 | `BACKUP_AGE_RECIPIENT` | Environment variable. Use a native age public recipient and keep the private identity with the restore operators. |
 | `AWS_BACKUP_ROLE_ARN`, `AWS_BACKUP_REGION`, `BACKUP_S3_BUCKET` | Environment variables. Use a private bucket with public access blocked and a retention lifecycle. Scope the GitHub OIDC role to the repository’s `database-backup` environment and allow uploads only to the `terrapin/` prefix. |
 | `DB_BACKUP_ENABLED` | Repository variable. Set to `true` once the environment and storage are ready. |
 
-Run the workflow manually to verify an upload. Use a separate restore identity to fetch that object. The workflow dumps with PostgreSQL 18 tools. Restore to a fresh PostgreSQL 18 or newer server, pre-create the runtime roles, and verify record counts, schema, grants, and application flows.
+Run the workflow manually to verify an upload. Use a separate restore identity to fetch that object. The workflow dumps with PostgreSQL 18 tools. Restore to a fresh PostgreSQL 18 or newer server as a dedicated non-superuser application owner. Pre-create the runtime roles, then verify record counts, schema, grants, and application flows.
 
 ```sh
 set -o pipefail
