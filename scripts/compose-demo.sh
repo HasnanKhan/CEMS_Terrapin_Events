@@ -6,7 +6,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 state="$root/deploy/compose/.local"
 mkdir -p "$state"
 secrets=(OWNER_PASSWORD RUNTIME_PASSWORD CATALOG_PASSWORD IDENTITY_PASSWORD APPROVAL_PASSWORD
-    REGISTRATION_PASSWORD EVENTS_PASSWORD INBOX_PASSWORD SESSION_TOKEN APPROVAL_TOKEN REGISTRATION_TOKEN EVENTS_TOKEN INBOX_TOKEN)
+    REGISTRATION_PASSWORD EVENTS_PASSWORD INBOX_PASSWORD MAINTENANCE_PASSWORD
+    SESSION_TOKEN APPROVAL_TOKEN REGISTRATION_TOKEN EVENTS_TOKEN INBOX_TOKEN MAINTENANCE_TOKEN CRON_SECRET)
 
 demo_env_ready() {
     [[ -s "$state/demo.env" ]] || return 1
@@ -63,6 +64,15 @@ fi
 
 compose=(docker compose --env-file "$state/demo.env" -f "$root/compose.demo.yml")
 case "${1:-}" in
+    cleanup)
+        "${compose[@]}" exec -T frontend node --input-type=module -e '
+          const response = await fetch("http://127.0.0.1:3000/api/cron/cleanup", {
+            headers: { Authorization: "Bearer " + process.env.CRON_SECRET }
+          })
+          if (!response.ok) throw new Error("Local cleanup returned HTTP " + response.status)
+          console.log(JSON.stringify(await response.json()))
+        '
+        ;;
     login)
         printf 'Local demo email  coordinator-demo@umd.edu\n'
         awk -F= '$1 == "DEMO_COORDINATOR_PASSWORD" {print "Local demo password  " $2}' "$state/demo.env"
