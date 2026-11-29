@@ -49,8 +49,14 @@ begin
     end if;
 
     if target_id is not null then
-        select e.owner_id, e.status, e.starts_at, e.deadline into subject
-        from public.events e where e.id = target_id for update;
+        begin
+            perform set_config('lock_timeout', '1s', true);
+            select e.owner_id, e.status, e.starts_at, e.deadline into subject
+            from public.events e where e.id = target_id for update;
+            perform set_config('lock_timeout', '1500ms', true);
+        exception when lock_not_available then
+            return jsonb_build_object('result', 'EVENT_BUSY');
+        end;
     end if;
     if not exists (
         with locked as materialized (

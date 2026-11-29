@@ -269,6 +269,11 @@ test('prototype workflows with PostgreSQL', { skip: !process.env.TEST_DATABASE_U
       assert.equal((await events.roster(eventId, administrator)).event.status, 'pending')
       await assert.rejects(events.register(organizer, eventId), /Registration is closed/)
       await events.changeEvent(administrator, eventId, 'approve', form({}))
+      await assert.rejects(events.changeEvent(administrator, eventId, 'approve', form({})), /Only pending/)
+      const approvalNotices = (await inbox(organizer)).rows.filter(notice => notice.event_id === eventId)
+      assert.deepEqual(approvalNotices.map(notice => notice.message), [
+        `Your event ${details.title} was approved and published.`
+      ])
       const { rows } = await events.publicEvents({ keyword: marker.toUpperCase(), category: 'Academic', venue: venue.id, page: 1 })
       assert.equal(rows.length, 1)
       assert.equal(rows[0].description, 'Updated description')

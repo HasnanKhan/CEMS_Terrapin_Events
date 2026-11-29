@@ -40,7 +40,7 @@ class ApprovalHttpTest {
     private String token;
 
     @Test
-    void publishesOnceAndMakesTheEventPublicWithOneAuditRecord() throws SQLException {
+    void publishesOnceAndNotifiesTheOrganizerWithOneAuditRecord() throws SQLException {
         int event = 820021;
         assertThat(http.getForEntity("/api/events/" + event, String.class).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         var response = decide(event, ADMIN, token, "approve");
@@ -60,6 +60,16 @@ class ApprovalHttpTest {
                 assertThat(rows.getString("outcome")).isEqualTo("success");
                 assertThat(rows.getString("source_ip")).isEqualTo("2001:db8::1");
                 assertThat(rows.next()).isFalse();
+            }
+            try (var notices = db.prepareStatement("select account_id, kind, message from notifications where event_id = ?")) {
+                notices.setInt(1, event);
+                try (var rows = notices.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getInt("account_id")).isEqualTo(810001);
+                    assertThat(rows.getString("kind")).isEqualTo("approved");
+                    assertThat(rows.getString("message")).isEqualTo("Your event Approval fixture 1 was approved and published.");
+                    assertThat(rows.next()).isFalse();
+                }
             }
         }
     }
