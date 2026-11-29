@@ -60,7 +60,7 @@ The prototype uses in-app notifications and sample venues. The [requirements and
 
 ## Spring Boot staging
 
-The [Java 21 and Spring Boot setup](backend/README.md) runs a separate read-only catalog API. In local or staging Next.js, `SPRING_CATALOG_URL` switches Explore’s listing and venue filters to that API. Start both services against the same staging database, with separate runtime roles. Staging can also opt into [Spring session resolution](backend/README.md#stage-session-resolution). Production currently uses Next.js for its workflows and database reads.
+Spring Boot and Java 21 can serve the Explore listing and venue filters, resolve sessions, and process administrator approvals in local or staging environments. Enable each service independently and share a staging database with separate runtime roles. Production currently handles workflows through Next.js. [Spring Boot setup](backend/README.md)
 
 ## Prototype verification
 
@@ -82,7 +82,9 @@ npm run build
 npm run test:browser
 ```
 
-GitHub Actions runs [the Next.js checks](.github/workflows/tests.yml) and [the Spring checks](.github/workflows/spring-backend.yml). Spring CI exercises catalog reads, the shared-database registration journey, and the outage view. Failed browser runs retain traces for seven days. See the [load results](docs/load-verification.md) and [security and recovery record](docs/recovery-verification.md) for acceptance evidence.
+GitHub Actions runs Next.js and Spring checks. The Spring browser suite creates a draft in Next.js, publishes it through Spring, and registers through Next.js against the same database. It also tests catalog reads and the catalog outage view. Failed browser runs retain traces for seven days. [Next.js checks](.github/workflows/tests.yml) · [Spring checks](.github/workflows/spring-backend.yml)
+
+See the [load results](docs/load-verification.md) and [security and recovery record](docs/recovery-verification.md) for acceptance evidence.
 
 ### Registration and roster API
 

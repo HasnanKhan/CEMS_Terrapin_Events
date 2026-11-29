@@ -19,12 +19,20 @@ function testSpringOrigin(key) {
   return origin.origin
 }
 
-const springCatalog = testSpringOrigin('TEST_SPRING_CATALOG_URL')
-const springSession = testSpringOrigin('TEST_SPRING_SESSION_URL')
-const springSessionToken = process.env.TEST_SPRING_SESSION_SERVICE_TOKEN ?? ''
-if (Boolean(springSession) !== Boolean(springSessionToken) || (springSessionToken && !/^[a-f0-9]{64}$/.test(springSessionToken))) {
-  throw new Error('Set both TEST_SPRING_SESSION_URL and a 64-character hexadecimal TEST_SPRING_SESSION_SERVICE_TOKEN.')
+function testSpringService(service) {
+  const originKey = `TEST_SPRING_${service}_URL`
+  const tokenKey = `TEST_SPRING_${service}_SERVICE_TOKEN`
+  const origin = testSpringOrigin(originKey)
+  const token = process.env[tokenKey] ?? ''
+  if (Boolean(origin) !== Boolean(token) || (token && !/^[a-f0-9]{64}$/.test(token))) {
+    throw new Error(`Set both ${originKey} and a 64-character hexadecimal ${tokenKey}.`)
+  }
+  return { origin, token }
 }
+
+const springCatalog = testSpringOrigin('TEST_SPRING_CATALOG_URL')
+const springSession = testSpringService('SESSION')
+const springApproval = testSpringService('APPROVAL')
 
 const baseURL = 'http://localhost:3117'
 export default defineConfig({
@@ -50,8 +58,10 @@ export default defineConfig({
       SEED_DEMO: 'false',
       SELF_SIGNUP_ENABLED: 'true',
       SPRING_CATALOG_URL: springCatalog,
-      SPRING_SESSION_URL: springSession,
-      SPRING_SESSION_SERVICE_TOKEN: springSessionToken
+      SPRING_SESSION_URL: springSession.origin,
+      SPRING_SESSION_SERVICE_TOKEN: springSession.token,
+      SPRING_APPROVAL_URL: springApproval.origin,
+      SPRING_APPROVAL_SERVICE_TOKEN: springApproval.token
     }
   }
 })
