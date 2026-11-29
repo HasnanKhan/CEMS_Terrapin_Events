@@ -52,6 +52,26 @@ The Next.js server calls `POST /api/events/{id}/decision` with `{"decision":"app
 
 If a request fails after it reaches Spring, the form asks the administrator to refresh and check the event status. To roll back the integration, remove both Next.js approval settings and redeploy. The existing Next.js implementation reads the same state.
 
+## Docker Compose demo
+
+The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
+
+With Docker Desktop or Docker Engine and Compose running, use the repository root:
+
+```sh
+./scripts/compose-demo.sh up --build --wait
+./scripts/compose-demo.sh login
+./scripts/compose-demo.sh verify
+```
+
+Open [the local demo](https://localhost:8443). For a trusted browser connection, import the demo CA at `deploy/compose/.local/ca.crt` into a dedicated demo browser profile. The verification script uses that CA directly. Plain HTTP on port 8088 redirects to HTTPS.
+
+Use the generated coordinator login to create a draft, submit it, and approve it. Then sign out and create a fictional student account to register for the event. The stack seeds four published sample events. The database volume retains local data on subsequent starts.
+
+The verification script checks Next.js health, confirms both Spring instances serve Nginx readiness requests, stops one instance, and verifies the other continues to respond. It restarts the stopped instance and checks that both rejoin. Approval is a Spring-backed write, and registration still runs in Next.js during the migration.
+
+Run `./scripts/compose-demo.sh down` to stop the stack and keep the data. Keep `deploy/compose/.local/` with its database volume. The first startup generates the passwords stored there and uses them to initialize the volume.
+
 ## Verify
 
 Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, and approval logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), and [approval fixtures](src/test/resources/approval-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the three database connections and both service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
