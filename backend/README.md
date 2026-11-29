@@ -72,6 +72,24 @@ The verification script checks Next.js health, confirms both Spring instances se
 
 Run `./scripts/compose-demo.sh down` to stop the stack and keep the data. Keep `deploy/compose/.local/` with its database volume. The first startup generates the passwords stored there and uses them to initialize the volume.
 
+## Vercel Spring preview
+
+Use a dedicated Vercel project with Deployment Protection and an empty Neon staging database. The [preview configuration](../deploy/vercel/spring-preview.json) runs Next.js and the Spring Docker image as Vercel Services. The public route goes to Next.js. A private binding injects `SPRING_APPROVAL_URL` at runtime so Spring can check the forwarded service bearer and administrator session. The preview omits the production cleanup schedule.
+
+1. Apply the app schema and runtime, catalog, and approval grants to the staging database. Give each app connection its own runtime login. Seed fictional organizer, administrator, and attendee access as needed for the demo.
+2. In the dedicated Vercel project's **Preview** settings, configure `DATABASE_URL` for the Next.js runtime login. Set `PORT=8080` for the Spring container. Supply `CEMS_DB_URL`, `CEMS_DB_USER`, and `CEMS_DB_PASSWORD` for catalog and readiness, and `CEMS_APPROVAL_ENABLED=true`, `CEMS_APPROVAL_DB_URL`, and `CEMS_APPROVAL_DB_PASSWORD` for publishing. For Neon connections, use a JDBC URL with `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` to verify the host with the JVM trust store.
+3. Store the same generated 64-character hexadecimal secret in `CEMS_APPROVAL_SERVICE_TOKEN` and `SPRING_APPROVAL_SERVICE_TOKEN` as Preview secrets. Vercel supplies the URL through the binding.
+4. Deploy a committed snapshot from the repository root. This stages the alternate manifest in a temporary directory. A new Vercel project requires a first deployment before its Preview target is available. Initialize that dedicated project with a static page if needed.
+
+```sh
+preview_dir=$(mktemp -d)
+git archive HEAD | tar -xf - -C "$preview_dir"
+cp "$preview_dir/deploy/vercel/spring-preview.json" "$preview_dir/vercel.json"
+(cd "$preview_dir" && vercel deploy --project terrapin-spring-preview --environment preview)
+```
+
+Verify in the browser by submitting a draft, clicking **Approve and publish** as an administrator, and registering as an attendee. A healthy Next.js response at `/api/health` checks the Node database connection. The approval flow exercises the Spring service binding and its separate database login. Refresh the event before retrying a timed-out approval.
+
 ## Verify
 
 Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, and approval logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), and [approval fixtures](src/test/resources/approval-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the three database connections and both service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
