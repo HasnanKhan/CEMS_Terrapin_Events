@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { register } from 'node:module'
 import test from 'node:test'
-import { springRegistrationEnabled, springSeatChange } from '../lib/spring-registration.js'
+import { springRegistrationEnabled, springRegistrationRead, springSeatChange } from '../lib/spring-registration.js'
 import { runRequest } from './support/request.js'
 
 register('./support/resolve.js', import.meta.url)
@@ -113,4 +113,35 @@ test('a private Vercel binding activates only when the preview token is set', as
   process.env.SPRING_REGISTRATION_SERVICE_TOKEN = configuredToken
   assert.equal(springRegistrationEnabled(), true)
   assert.equal((await springSeatChange({ action: 'register', id: 12 }, digest)).status, 'confirmed')
+})
+
+test('maps authorized reads, preserves dates, and keeps denial distinct from an unavailable upstream', async t => {
+  let status = 200
+  let body
+  await serverFor(t, (request, response) => {
+    assert.equal(request.url, '/internal/registration/read')
+    assert.equal(request.headers['x-cems-session-hash'], digest)
+    response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body))
+  })
+  const time = '2026-11-28T18:00:00+00:00'
+  body = {
+    result: 'OK',
+    event: { id: 12, title: 'Workshop', starts_at: time, status: 'published', owner_id: 5 },
+    rows: [{ name: 'Test attendee', email: 'test@umd.edu', status: 'confirmed', created_at: time, account_id: 7 }]
+  }
+  assert.deepEqual(await springRegistrationRead({ view: 'roster', eventId: 12 }, digest), {
+    event: { id: 12, title: 'Workshop', starts_at: new Date(time), status: 'published' },
+    rows: [{ name: 'Test attendee', email: 'test@umd.edu', status: 'confirmed', created_at: new Date(time) }]
+  })
+  body = { result: 'OK', rows: [{ id: 12, starts_at: time }] }
+  assert.equal((await springRegistrationRead({ view: 'roster-list', page: 1 }, digest)).rows[0].starts_at.toISOString(),
+    new Date(time).toISOString())
+  body = { result: 'OK', rows: [{ id: 7, starts_at: time, ends_at: time, deadline: time, created_at: time }] }
+  assert.equal((await springRegistrationRead({ view: 'mine' }, digest)).rows[0].ends_at.toISOString(), new Date(time).toISOString())
+  assert.equal(await springRegistrationRead({ view: 'mine' }, null), null)
+  status = 403
+  body = { result: 'ACCESS_DENIED' }
+  assert.equal(await springRegistrationRead({ view: 'roster', eventId: 12 }, digest), null)
+  status = 503
+  await assert.rejects(springRegistrationRead({ view: 'mine' }, digest), { status: 503, code: 'SERVICE_UNAVAILABLE' })
 })

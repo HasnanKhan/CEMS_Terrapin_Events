@@ -25,9 +25,14 @@ from (values
     (2, interval '1 day', interval '-1 hour', 'published'),
     (3, interval '-1 hour', interval '-2 hours', 'published'),
     (4, interval '1 day', interval '1 hour', 'published'),
-    (5, interval '1 day', interval '1 hour', 'published')
+    (5, interval '1 day', interval '1 hour', 'published'),
+    (6, interval '1 day', interval '1 hour', 'published')
 ) as fixture(n, starts, deadline, status);
 
 insert into registrations (event_id, account_id, status) values (820031, 810009, 'confirmed');
+insert into registrations (event_id, account_id, status, cancelled_at) values
+    (820034, 810009, 'confirmed', null),
+    (820034, 810010, 'waitlisted', null),
+    (820034, 810011, 'cancelled', now());
 
 commit;

@@ -6,7 +6,7 @@ import { approvalOwners, approvalQueue, categories, organizerEvents } from '../l
 import { inbox } from '../lib/notification/service.js'
 import { registration, registrations, roster, rosterEvents } from '../lib/registration/service.js'
 import { venues } from '../lib/venue/service.js'
-import { optionalId } from '../lib/input.js'
+import { optionalId, Problem } from '../lib/input.js'
 import { springDirectory, SpringCatalogUnavailable } from '../lib/spring-catalog.js'
 import { actionFeedback } from './feedback.js'
 import Form, { ActionNotice } from './form.js'
@@ -188,6 +188,15 @@ async function EventForm({ event }) {
   </section>
 }
 
+const registrationUnavailable = Symbol()
+
+function readRegistrationView(promise) {
+  return promise.catch(error => {
+    if (error instanceof Problem && error.code === 'SERVICE_UNAVAILABLE') return registrationUnavailable
+    throw error
+  })
+}
+
 async function EventDetail({ id, user, filters }) {
   const event = await getEvent(id,user)
   if (!event) return <Empty title="Event unavailable" heading="h1">Check the event link or your access.</Empty>
@@ -199,10 +208,11 @@ async function EventDetail({ id, user, filters }) {
   const open = event.deadline > now
   const hasSeat = event.capacity > event.confirmed
   const [entry, people] = await Promise.all([
-    published && user ? registration(user, id) : { rows: [] },
-    owner || (administrator && published) ? roster(id,user) : null
+    published && user ? readRegistrationView(registration(user, id)) : { rows: [] },
+    owner || (administrator && published) ? readRegistrationView(roster(id,user)) : null
   ])
-  const enrolled = entry.rows[0]
+  const registrationAvailable = entry !== registrationUnavailable
+  const enrolled = registrationAvailable ? entry.rows[0] : null
   const path = eventPath(id, filters)
   const directory = browsePath(filters)
   return <>
@@ -223,22 +233,23 @@ async function EventDetail({ id, user, filters }) {
         <dl className="facts"><div><dt>Seats remaining</dt><dd>{event.capacity - event.confirmed} of {event.capacity}</dd></div>
           <div><dt>On the waitlist</dt><dd>{event.waiting}</dd></div>
           {published && <div><dt>Registration deadline</dt><dd>{dateText(event.deadline)} ET</dd></div>}</dl>
+        {!registrationAvailable && <p className="hint">Registration information is temporarily unavailable.</p>}
         {published && enrolled && <>
           <RegistrationStatus entry={enrolled} />
           <Cancellation entry={enrolled} event={event} now={now} destination={path} />
         </>}
-        {published && !enrolled && open && (user
+        {published && registrationAvailable && !enrolled && open && (user
           ? <Form action="register" target={id} destination={path} label={hasSeat ? 'Register for event' : 'Join waitlist'} />
           : <Link className="button primary" href={authPath('login', id, filters)}>{hasSeat ? 'Sign in to register' : 'Sign in to join waitlist'}</Link>)}
         {owner && event.status === 'draft' && open && <Form action="submit" target={id} destination={path} label="Submit for approval" />}
         {administrator && event.status === 'pending' && open && <Form action="approve" target={id} destination={path} label="Approve and publish" />}
-        {owner && published && future && <Form action="capacity" target={id} destination={path} label="Update capacity" style="quiet">
+        {owner && published && future && people !== registrationUnavailable && <Form action="capacity" target={id} destination={path} label="Update capacity" style="quiet">
           <label>Event capacity<input type="number" name="capacity" min={Math.max(1,event.confirmed)} defaultValue={event.capacity} required /></label>
         </Form>}
       </aside>
     </div>
     {owner && event.status === 'draft' && <EventForm event={event} />}
-    {people && <RosterTable rows={people.rows} />}
+    {people === registrationUnavailable ? <Empty title="Roster temporarily unavailable" /> : people && <RosterTable rows={people.rows} />}
   </>
 }
 
@@ -251,7 +262,8 @@ function RosterTable({ rows }) {
 
 async function Rosters({ user, id, page }) {
   if (id) {
-    const data = await roster(id,user)
+    const data = await readRegistrationView(roster(id,user))
+    if (data === registrationUnavailable) return <Empty title="Roster temporarily unavailable" heading="h1">Try again in a moment.</Empty>
     if (!data) return <Empty title="Roster unavailable" heading="h1">Check the event link and try again.</Empty>
     return <>
       <Link className="back" href={rosterPath(null, page)}>Back to event rosters</Link>
@@ -262,7 +274,9 @@ async function Rosters({ user, id, page }) {
     </>
   }
 
-  const { rows } = await rosterEvents(user,page)
+  const result = await readRegistrationView(rosterEvents(user,page))
+  if (result === registrationUnavailable) return <Empty title="Event rosters temporarily unavailable" heading="h1">Try again in a moment.</Empty>
+  const { rows } = result
   return <>
     <Link className="back" href="/?view=queue">Approval queue</Link>
     <PageHeading title="Event rosters" description="View registrations for drafts, pending approvals, and published events." />
@@ -360,7 +374,9 @@ function RegistrationList({ heading, rows, now }) {
 }
 
 async function MyEvents({ user }) {
-  const { rows } = await registrations(user)
+  const result = await readRegistrationView(registrations(user))
+  if (result === registrationUnavailable) return <Empty title="My events temporarily unavailable" heading="h1">Try again in a moment.</Empty>
+  const { rows } = result
   const now = new Date()
   return <><PageHeading title="My events" description="View your seats, waitlist positions, and cancellation deadlines." />
     {rows.length ? <>

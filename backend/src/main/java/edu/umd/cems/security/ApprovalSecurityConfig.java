@@ -15,6 +15,6 @@ class ApprovalSecurityConfig {
     @Order(2)
     SecurityFilterChain approvalServiceSecurity(HttpSecurity http,
             @Value("${cems.approval.service-token}") String token) throws Exception {
-        return PrivatePostSecurity.protect(http, "/api/events/{id}/decision", token);
+        return PrivatePostSecurity.protect(http, token, "/api/events/{id}/decision");
     }
 }

@@ -70,6 +70,7 @@ services:
       - ./backend/sql/identity-grants.sql:/opt/cems/identity-grants.sql:ro
       - ./backend/sql/approval-grants.sql:/opt/cems/approval-grants.sql:ro
       - ./backend/sql/registration-grants.sql:/opt/cems/registration-grants.sql:ro
+      - ./backend/sql/registration-reads.sql:/opt/cems/registration-reads.sql:ro
     networks: [data]
 
   seed:

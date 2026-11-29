@@ -60,6 +60,8 @@ If a request fails after it reaches Spring, the form asks the administrator to r
 
 The Next.js form and REST routes delegate registration, cancellation, and organizer capacity changes to the private Spring endpoint. They retain same-origin checks and request rate limiting. The database function locks the event, keeps cancelled registrations in history, promotes the oldest active waitlist entries, and commits the inbox notifications with the seat change. A missing, expired, or revoked session requires sign-in again.
 
+Apply the [registration read grants](sql/registration-reads.sql) after the write grants. The same configuration then delegates event rosters, the administrator roster directory, and My Events data to Spring. The stored read checks the session and the applicable organizer or administrator permission in one database snapshot. The public roster endpoint retains its denial audit and JSON response.
+
 To roll back the integration, remove `SPRING_REGISTRATION_URL` and `SPRING_REGISTRATION_SERVICE_TOKEN` from Next.js and redeploy. Existing registrations and cancellations remain readable with either path.
 
 ## Docker Compose demo
