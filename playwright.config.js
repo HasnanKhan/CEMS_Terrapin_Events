@@ -37,6 +37,7 @@ const springRegistration = testSpringService('REGISTRATION')
 const springEvents = testSpringService('EVENTS')
 const springInbox = testSpringService('INBOX')
 const springAccounts = testSpringService('ACCOUNTS')
+const springAuth = testSpringService('AUTH')
 
 const baseURL = 'http://localhost:3117'
 export default defineConfig({
@@ -73,7 +74,9 @@ export default defineConfig({
       SPRING_INBOX_URL: springInbox.origin,
       SPRING_INBOX_SERVICE_TOKEN: springInbox.token,
       SPRING_ACCOUNTS_URL: springAccounts.origin,
-      SPRING_ACCOUNTS_SERVICE_TOKEN: springAccounts.token
+      SPRING_ACCOUNTS_SERVICE_TOKEN: springAccounts.token,
+      SPRING_AUTH_URL: springAuth.origin,
+      SPRING_AUTH_SERVICE_TOKEN: springAuth.token
     }
   }
 })
