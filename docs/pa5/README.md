@@ -2,7 +2,7 @@
 
 Team 1 · Terrapin Events · ENPM 613 · Fall 2026
 
-Use the pinned [`pa5-fall-2026` tag](https://github.com/HasnanKhan/CEMS_Terrapin_Events/tree/pa5-fall-2026) for static review. The tag includes the code and final documentation. The last application change at this submission baseline is [`4aabc92`](https://github.com/HasnanKhan/CEMS_Terrapin_Events/commit/4aabc92d2bc1f7ce2724efd8b153816fb7fe62c4). The repository is public and is available without a GitHub account. The [public prototype](https://cemsterrapinevents.vercel.app/) supports guest browsing. The team uses fictional accounts for the authenticated demonstration.
+The [PA5 submission branch](https://github.com/HasnanKhan/CEMS_Terrapin_Events/tree/codex/pa5-final-deliverables) contains the source and architecture documents together. Use the GitHub permalink of the reviewed submission commit for static review. The application baseline documented here is [`4aabc92`](https://github.com/HasnanKhan/CEMS_Terrapin_Events/commit/4aabc92d2bc1f7ce2724efd8b153816fb7fe62c4). The repository is public and is available without a GitHub account. The [public prototype](https://cemsterrapinevents.vercel.app/) supports guest browsing. The team uses fictional accounts for the authenticated demonstration.
 
 | Review material | Location |
 | --- | --- |
@@ -37,5 +37,6 @@ Use the pinned [`pa5-fall-2026` tag](https://github.com/HasnanKhan/CEMS_Terrapin
 | [Spring backend workflow](https://github.com/HasnanKhan/CEMS_Terrapin_Events/actions/runs/46039360878) | 15 Java tests passed and the Java line-coverage gate passed. Chromium passed 12 Spring-enabled checks across the catalog, shared-session, and outage configurations. |
 | [P-1 and P-3 API specs](../../tests/browser/mvp-api.spec.js) | The one-seat, 50-attendee test verified one confirmation, 49 waitlist entries in join order, and persisted roster and notices. The roster privacy test verified denial status, audit entries, and unchanged registration rows. |
 | [Local load harness](../../scripts/load-test.mjs) | A 100-user loopback run on November 27 measured registration p95 at 414 ms, with zero duplicate or lost registrations and three FIFO promotions. The older Vercel burst reached 2,207 ms against a 2,000 ms target. |
+| [November 28 QA refresh](https://github.com/HasnanKhan/CEMS_Terrapin_Events/pull/43) | Production student and event administrator smoke checks passed. The released source passed fresh Node, Chromium, and Spring checks with disposable data. Follow-up automated accessibility evidence covers populated views on mobile and desktop. |
 
 The complete quality record includes current limits. It distinguishes synthetic recovery, passive security, automated accessibility, and local workload evidence from production operating measures and manual acceptance. The [architecture decisions](SAD.md#implementation-decisions) document the implications of the deployment and design changes. Formal course approval of those changes remains unverified.
