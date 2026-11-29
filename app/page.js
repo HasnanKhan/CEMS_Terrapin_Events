@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import { accountDirectory, audit, currentUser, extraRoles, selfSignupEnabled } from '../lib/auth.js'
-import { query } from '../lib/db.js'
+import { accountDirectory, auditAccessDenied, currentUser, extraRoles, selfSignupEnabled } from '../lib/auth.js'
 import { eventsPerPage, getEvent, publicEvents } from '../lib/catalog/service.js'
 import { approvalOwners, approvalQueue, categories, organizerEvents } from '../lib/event/service.js'
 import { inbox } from '../lib/notification/service.js'
@@ -434,7 +433,7 @@ export default async function Page({ searchParams }) {
   if (id && view !== 'rosters') content = <EventDetail id={id} user={user} filters={browseFilters(params)} />
   else if (view === 'login' || view === 'signup') content = <Auth signup={view === 'signup'} returnId={optionalId(params.eventReturn)} filters={browseFilters(params)} />
   else if (role && !has(user,role)) {
-    await audit({ query }, user, view === 'rosters' && id ? 'roster_view' : 'page_view', view === 'rosters' && id ? id : view, 'denied')
+    await auditAccessDenied(user, view === 'rosters' && id ? 'roster_view' : 'page_view', view === 'rosters' && id ? id : view)
     content = user ? <Empty title="Access restricted" heading="h1">Your account doesn’t have access to this page.</Empty> : <Auth />
   }
   else if (view === 'my') content = <MyEvents user={user} />
