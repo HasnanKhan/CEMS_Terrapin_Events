@@ -1,5 +1,9 @@
 # Controlled load verification
 
+In the **latest recorded retest**, hosted browse, search, and detail met their p95 targets. Registration was **2,618 ms** against a **2,000 ms** target. Both 100-user runs preserved seat counts and FIFO promotion. The hosted retest ran on protected Preview before the Spring production cutover.
+
+[Latest retest](#november-28-2026-retest) · [Repeat the run](#repeat-the-run) · [Measurement scope](#measurement-scope) · [Earlier local results](#results)
+
 The harness covers SRS NFR-1 and NFR-2 server response times and NFR-4 and NFR-5 registration integrity. It launches a production build on IPv4 loopback and accepts only a local PostgreSQL database named `terrapin_load_test`. Each run creates synthetic accounts and a published event with 20 seats at the default load. The app receives ordinary same-origin requests and uses its normal database connection and registration code. Fixture rows are removed after each run.
 
 ## Results

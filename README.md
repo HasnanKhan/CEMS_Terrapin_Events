@@ -2,7 +2,7 @@
 
 Terrapin Events is a University of Maryland course prototype for campus events. Students browse, register, join waitlists, and see updates in their inbox. Organizers submit events and manage rosters and capacity. Administrators review submissions and publish events.
 
-[Live site](https://cemsterrapinevents.vercel.app) · [Demo guide](docs/live-demo.md) · [Requirements and test evidence](docs/prototype-verification.md) · [Detailed source map](docs/README.md)
+[Live site](https://cemsterrapinevents.vercel.app) · [Demo guide](docs/live-demo.md) · [Traceability matrix](docs/prototype-verification.md#architecture-conformance) · [Documentation index](docs/README.md)
 
 ## Repository map
 
@@ -50,6 +50,7 @@ Open [localhost:3000](http://localhost:3000). Keep local settings and demo crede
 | Command | What it checks |
 | --- | --- |
 | `npm test` | Node tests, including PostgreSQL cases when a disposable `TEST_DATABASE_URL` is configured |
+| `npm run test:architecture` | Next.js dependency rules |
 | `npm run test:coverage` | Statement coverage for the server libraries |
 | `npm run test:browser` | Chromium workflows and accessibility checks with an isolated PostgreSQL fixture |
 | `./mvnw clean verify` from `backend/` | Spring Boot and PostgreSQL integration tests with an 80% Java line coverage requirement |
