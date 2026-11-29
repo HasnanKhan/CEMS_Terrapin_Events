@@ -39,34 +39,24 @@ jobs:
       CEMS_SESSION_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_SESSION_DB_USER: terrapin_identity
       CEMS_SESSION_DB_PASSWORD: terrapin_identity_test
-      CEMS_SESSION_SERVICE_TOKEN: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
       CEMS_APPROVAL_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_APPROVAL_DB_PASSWORD: terrapin_approval_test
-      CEMS_APPROVAL_SERVICE_TOKEN: 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210'
       CEMS_REGISTRATION_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_REGISTRATION_DB_PASSWORD: terrapin_registration_test
-      CEMS_REGISTRATION_SERVICE_TOKEN: 'ab9876543210cdefab9876543210cdefab9876543210cdefab9876543210cdef'
       CEMS_EVENTS_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_EVENTS_DB_PASSWORD: terrapin_event_test
-      CEMS_EVENTS_SERVICE_TOKEN: 'bc9876543210adefbc9876543210adefbc9876543210adefbc9876543210adef'
       CEMS_INBOX_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_INBOX_DB_PASSWORD: terrapin_notification_test
-      CEMS_INBOX_SERVICE_TOKEN: 'cd9876543210abefcd9876543210abefcd9876543210abefcd9876543210abef'
       CEMS_MAINTENANCE_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_maintenance_test
       CEMS_MAINTENANCE_DB_PASSWORD: terrapin_maintenance_test
-      CEMS_MAINTENANCE_SERVICE_TOKEN: 'de9876543210abfcde9876543210abfcde9876543210abfcde9876543210abfc'
       CEMS_ACCOUNTS_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_ACCOUNTS_DB_PASSWORD: terrapin_account_admin_test
-      CEMS_ACCOUNTS_SERVICE_TOKEN: 'ef9876543210abcdef9876543210abcdef9876543210abcdef9876543210abcd'
       CEMS_AUTH_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_AUTH_DB_PASSWORD: terrapin_auth_test
-      CEMS_AUTH_SERVICE_TOKEN: 'fe9876543210abcdfe9876543210abcdfe9876543210abcdfe9876543210abcd'
       CEMS_RATE_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_RATE_DB_PASSWORD: terrapin_rate_test
-      CEMS_RATE_SERVICE_TOKEN: 'af9876543210abcdaf9876543210abcdaf9876543210abcdaf9876543210abcd'
       CEMS_AUDIT_DB_URL: jdbc:postgresql://127.0.0.1:5432/terrapin_spring_test
       CEMS_AUDIT_DB_PASSWORD: terrapin_audit_test
-      CEMS_AUDIT_SERVICE_TOKEN: 'bf9876543210abcdbf9876543210abcdbf9876543210abcdbf9876543210abcd'
       CEMS_TEST_DB_OWNER_USER: terrapin
       CEMS_TEST_DB_OWNER_PASSWORD: terrapin_test
     steps:
@@ -79,6 +69,13 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
+      - name: Generate fixture service credentials
+        run: |
+          for service in SESSION APPROVAL REGISTRATION EVENTS INBOX MAINTENANCE ACCOUNTS AUTH RATE AUDIT; do
+            token=$(openssl rand -hex 32)
+            printf '::add-mask::%s\n' "$token"
+            printf 'CEMS_%s_SERVICE_TOKEN=%s\n' "$service" "$token" >> "$GITHUB_ENV"
+          done
       - name: Prepare disposable PostgreSQL
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
