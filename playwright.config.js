@@ -2,11 +2,6 @@ import { defineConfig } from '@playwright/test'
 import { testDatabase } from './tests/support/database.js'
 
 const database = testDatabase()
-const runtimeDatabase = testDatabase(process.env.TEST_RUNTIME_DATABASE_URL ?? database.href, 'TEST_RUNTIME_DATABASE_URL')
-if (runtimeDatabase.protocol !== database.protocol ||
-    runtimeDatabase.host !== database.host || runtimeDatabase.pathname !== database.pathname) {
-  throw new Error('TEST_RUNTIME_DATABASE_URL must target the same isolated test database.')
-}
 
 function testSpringOrigin(key) {
   const value = process.env[key] ?? ''
@@ -31,6 +26,12 @@ function testSpringService(service) {
 }
 
 const springBackend = testSpringOrigin('TEST_SPRING_BACKEND_URL')
+const runtimeDatabase = springBackend ? null :
+  testDatabase(process.env.TEST_RUNTIME_DATABASE_URL ?? database.href, 'TEST_RUNTIME_DATABASE_URL')
+if (runtimeDatabase && (runtimeDatabase.protocol !== database.protocol ||
+    runtimeDatabase.host !== database.host || runtimeDatabase.pathname !== database.pathname)) {
+  throw new Error('TEST_RUNTIME_DATABASE_URL must target the same isolated test database.')
+}
 const springCatalog = testSpringOrigin('TEST_SPRING_CATALOG_URL')
 const springSession = testSpringService('SESSION')
 const springApproval = testSpringService('APPROVAL')
@@ -63,7 +64,7 @@ export default defineConfig({
     timeout: 30000,
     reuseExistingServer: false,
     env: {
-      DATABASE_URL: runtimeDatabase.href,
+      DATABASE_URL: runtimeDatabase?.href ?? '',
       DATABASE_URL_UNPOOLED: database.href,
       BOOTSTRAP_EMAIL: 'browser-coordinator@umd.edu',
       BOOTSTRAP_PASSWORD: 'BrowserCoordinatorTest1',

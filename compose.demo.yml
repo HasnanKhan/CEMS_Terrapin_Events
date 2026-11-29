@@ -172,7 +172,10 @@ services:
     pull_policy: never
 
   nginx:
-    image: nginx:1.28-alpine
+    image: terrapin-demo-nginx
+    build:
+      context: ./deploy/compose
+      dockerfile: nginx.Dockerfile
     depends_on:
       frontend:
         condition: service_started
@@ -184,7 +187,6 @@ services:
       - '127.0.0.1:8088:80'
       - '127.0.0.1:8443:443'
     volumes:
-      - ./deploy/compose/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/compose/.local/server.crt:/tls/server.crt:ro
       - ./deploy/compose/.local/server.key:/tls/server.key:ro
 
