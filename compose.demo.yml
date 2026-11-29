@@ -140,29 +140,19 @@ services:
       seed:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: postgresql://terrapin_runtime:${DEMO_RUNTIME_PASSWORD:?Run scripts/compose-demo.sh}@db:5432/terrapin_demo
       NODE_EXTRA_CA_CERTS: /tls/ca.crt
-      SPRING_CATALOG_URL: https://nginx:8443
-      SPRING_SESSION_URL: https://nginx:8443
+      APP_ORIGIN: https://localhost:8443
+      SPRING_BACKEND_URL: https://nginx:8443
       SPRING_SESSION_SERVICE_TOKEN: ${DEMO_SESSION_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_APPROVAL_URL: https://nginx:8443
       SPRING_APPROVAL_SERVICE_TOKEN: ${DEMO_APPROVAL_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_REGISTRATION_URL: https://nginx:8443
       SPRING_REGISTRATION_SERVICE_TOKEN: ${DEMO_REGISTRATION_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_EVENTS_URL: https://nginx:8443
       SPRING_EVENTS_SERVICE_TOKEN: ${DEMO_EVENTS_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_INBOX_URL: https://nginx:8443
       SPRING_INBOX_SERVICE_TOKEN: ${DEMO_INBOX_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_MAINTENANCE_URL: https://nginx:8443
       SPRING_MAINTENANCE_SERVICE_TOKEN: ${DEMO_MAINTENANCE_TOKEN:?Run scripts/compose-demo.sh}
       CRON_SECRET: ${DEMO_CRON_SECRET:?Run scripts/compose-demo.sh}
-      SPRING_ACCOUNTS_URL: https://nginx:8443
       SPRING_ACCOUNTS_SERVICE_TOKEN: ${DEMO_ACCOUNTS_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_AUTH_URL: https://nginx:8443
       SPRING_AUTH_SERVICE_TOKEN: ${DEMO_AUTH_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_RATE_URL: https://nginx:8443
       SPRING_RATE_SERVICE_TOKEN: ${DEMO_RATE_TOKEN:?Run scripts/compose-demo.sh}
-      SPRING_AUDIT_URL: https://nginx:8443
       SPRING_AUDIT_SERVICE_TOKEN: ${DEMO_AUDIT_TOKEN:?Run scripts/compose-demo.sh}
     volumes:
       - ./deploy/compose/.local/ca.crt:/tls/ca.crt:ro
@@ -170,8 +160,8 @@ services:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok) process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 5s
       timeout: 4s
-      retries: 10
-    networks: [default, data]
+      retries: 20
+    networks: [default]
 
   spring-one:
     <<: *spring
@@ -185,7 +175,7 @@ services:
     image: nginx:1.28-alpine
     depends_on:
       frontend:
-        condition: service_healthy
+        condition: service_started
       spring-one:
         condition: service_healthy
       spring-two:

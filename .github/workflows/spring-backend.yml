@@ -99,7 +99,7 @@ jobs:
             cat backend/sql/catalog-grants.sql backend/sql/identity-grants.sql backend/sql/approval-grants.sql \
               backend/sql/registration-grants.sql backend/sql/registration-reads.sql backend/sql/event-management-grants.sql backend/sql/event-reads.sql backend/sql/venue-grants.sql \
               backend/sql/notification-grants.sql backend/sql/account-administration-grants.sql backend/sql/authentication-grants.sql \
-              backend/sql/rate-limit-grants.sql backend/sql/audit-grants.sql \
+              backend/sql/rate-limit-grants.sql backend/sql/audit-grants.sql backend/sql/maintenance-grants.sql \
               backend/src/test/resources/catalog-fixtures.sql backend/src/test/resources/session-fixtures.sql \
               backend/src/test/resources/approval-fixtures.sql backend/src/test/resources/registration-fixtures.sql \
               backend/src/test/resources/event-management-fixtures.sql backend/src/test/resources/notification-fixtures.sql \
@@ -144,30 +144,24 @@ jobs:
           } | docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_frontend_test -v ON_ERROR_STOP=1
           CEMS_SESSION_ENABLED=true CEMS_APPROVAL_ENABLED=true CEMS_REGISTRATION_ENABLED=true CEMS_EVENTS_ENABLED=true \
             CEMS_INBOX_ENABLED=true CEMS_ACCOUNTS_ENABLED=true CEMS_AUTH_ENABLED=true CEMS_RATE_ENABLED=true CEMS_AUDIT_ENABLED=true \
+            CEMS_MAINTENANCE_ENABLED=true CEMS_MAINTENANCE_DB_URL="$CEMS_DB_URL" \
             java -jar backend/target/terrapin-events-backend-0.1.0-SNAPSHOT.jar > "$RUNNER_TEMP/cems-spring.log" 2>&1 &
           spring_pid=$!
           trap 'if [ -n "$spring_pid" ]; then kill "$spring_pid" 2>/dev/null || true; fi' EXIT
           curl --fail --silent --show-error --retry-all-errors --retry 15 --retry-delay 1 --max-time 3 "$TEST_SPRING_CATALOG_URL/actuator/health/readiness"
           npm run test:browser -- spring-catalog.spec.js --output=test-results/spring-directory
-          docker exec -i "$POSTGRES_CONTAINER" psql -U terrapin -d terrapin_spring_test -v ON_ERROR_STOP=1 < lib/runtime-grants.sql
           TEST_DATABASE_URL=postgresql://terrapin:terrapin_test@127.0.0.1:5432/terrapin_spring_test \
-            TEST_RUNTIME_DATABASE_URL=postgresql://terrapin_runtime:terrapin_runtime_test@127.0.0.1:5432/terrapin_spring_test \
-            TEST_SPRING_SESSION_URL="$TEST_SPRING_CATALOG_URL" \
+            TEST_SPRING_BACKEND_URL="$TEST_SPRING_CATALOG_URL" TEST_SPRING_CATALOG_URL='' \
             TEST_SPRING_SESSION_SERVICE_TOKEN="$CEMS_SESSION_SERVICE_TOKEN" \
-            TEST_SPRING_APPROVAL_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_APPROVAL_SERVICE_TOKEN="$CEMS_APPROVAL_SERVICE_TOKEN" \
-            TEST_SPRING_REGISTRATION_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_REGISTRATION_SERVICE_TOKEN="$CEMS_REGISTRATION_SERVICE_TOKEN" \
-            TEST_SPRING_EVENTS_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_EVENTS_SERVICE_TOKEN="$CEMS_EVENTS_SERVICE_TOKEN" \
-            TEST_SPRING_INBOX_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_INBOX_SERVICE_TOKEN="$CEMS_INBOX_SERVICE_TOKEN" \
-            TEST_SPRING_ACCOUNTS_URL="$TEST_SPRING_CATALOG_URL" \
             TEST_SPRING_ACCOUNTS_SERVICE_TOKEN="$CEMS_ACCOUNTS_SERVICE_TOKEN" \
-            TEST_SPRING_AUTH_URL="$TEST_SPRING_CATALOG_URL" TEST_SPRING_AUTH_SERVICE_TOKEN="$CEMS_AUTH_SERVICE_TOKEN" \
-            TEST_SPRING_RATE_URL="$TEST_SPRING_CATALOG_URL" TEST_SPRING_RATE_SERVICE_TOKEN="$CEMS_RATE_SERVICE_TOKEN" \
-            TEST_SPRING_AUDIT_URL="$TEST_SPRING_CATALOG_URL" TEST_SPRING_AUDIT_SERVICE_TOKEN="$CEMS_AUDIT_SERVICE_TOKEN" \
-            npm run test:browser -- mvp.spec.js mvp-api.spec.js event-directory.spec.js account-access.spec.js action-feedback.spec.js role-visibility.spec.js \
+            TEST_SPRING_AUTH_SERVICE_TOKEN="$CEMS_AUTH_SERVICE_TOKEN" TEST_SPRING_RATE_SERVICE_TOKEN="$CEMS_RATE_SERVICE_TOKEN" \
+            TEST_SPRING_AUDIT_SERVICE_TOKEN="$CEMS_AUDIT_SERVICE_TOKEN" TEST_SPRING_MAINTENANCE_SERVICE_TOKEN="$CEMS_MAINTENANCE_SERVICE_TOKEN" \
+            TEST_CRON_SECRET=fixture-spring-cleanup \
+            npm run test:browser -- mvp.spec.js mvp-api.spec.js event-directory.spec.js account-access.spec.js action-feedback.spec.js role-visibility.spec.js spring-deployment.spec.js \
               --output=test-results/spring-shared-database
           kill "$spring_pid"
           wait "$spring_pid" || true

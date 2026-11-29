@@ -24,12 +24,13 @@ function testSpringService(service) {
   const tokenKey = `TEST_SPRING_${service}_SERVICE_TOKEN`
   const origin = testSpringOrigin(originKey)
   const token = process.env[tokenKey] ?? ''
-  if (Boolean(origin) !== Boolean(token) || (token && !/^[a-f0-9]{64}$/.test(token))) {
+  if ((origin && !token) || (token && ((!origin && !springBackend) || !/^[a-f0-9]{64}$/.test(token)))) {
     throw new Error(`Set both ${originKey} and a 64-character hexadecimal ${tokenKey}.`)
   }
   return { origin, token }
 }
 
+const springBackend = testSpringOrigin('TEST_SPRING_BACKEND_URL')
 const springCatalog = testSpringOrigin('TEST_SPRING_CATALOG_URL')
 const springSession = testSpringService('SESSION')
 const springApproval = testSpringService('APPROVAL')
@@ -40,6 +41,10 @@ const springAccounts = testSpringService('ACCOUNTS')
 const springAuth = testSpringService('AUTH')
 const springRate = testSpringService('RATE')
 const springAudit = testSpringService('AUDIT')
+const springMaintenance = testSpringService('MAINTENANCE')
+
+const scripts = 'npm run db:setup && '
+const withoutDatabase = 'DATABASE_URL= DATABASE_URL_UNPOOLED= TEST_DATABASE_URL= TEST_RUNTIME_DATABASE_URL= '
 
 const baseURL = 'http://localhost:3117'
 export default defineConfig({
@@ -53,7 +58,7 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   webServer: {
-    command: 'npm run db:setup && npm run start -- --hostname localhost --port 3117',
+    command: scripts + (springBackend ? withoutDatabase : '') + 'npm run start -- --hostname localhost --port 3117',
     url: baseURL,
     timeout: 30000,
     reuseExistingServer: false,
@@ -64,6 +69,7 @@ export default defineConfig({
       BOOTSTRAP_PASSWORD: 'BrowserCoordinatorTest1',
       SEED_DEMO: 'false',
       SELF_SIGNUP_ENABLED: 'true',
+      SPRING_BACKEND_URL: springBackend,
       SPRING_CATALOG_URL: springCatalog,
       SPRING_SESSION_URL: springSession.origin,
       SPRING_SESSION_SERVICE_TOKEN: springSession.token,
@@ -82,7 +88,10 @@ export default defineConfig({
       SPRING_RATE_URL: springRate.origin,
       SPRING_RATE_SERVICE_TOKEN: springRate.token,
       SPRING_AUDIT_URL: springAudit.origin,
-      SPRING_AUDIT_SERVICE_TOKEN: springAudit.token
+      SPRING_AUDIT_SERVICE_TOKEN: springAudit.token,
+      SPRING_MAINTENANCE_URL: springMaintenance.origin,
+      SPRING_MAINTENANCE_SERVICE_TOKEN: springMaintenance.token,
+      CRON_SECRET: process.env.TEST_CRON_SECRET ?? ''
     }
   }
 })

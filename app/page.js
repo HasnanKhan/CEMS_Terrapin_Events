@@ -70,7 +70,7 @@ async function postgresDirectory(filters) {
 
 async function Explore({ params }) {
   const requested = browseFilters(params)
-  const spring = process.env.SPRING_CATALOG_URL?.trim()
+  const spring = process.env.SPRING_CATALOG_URL?.trim() || process.env.SPRING_BACKEND_URL
   const directory = await (spring ? springDirectory(spring, requested) : postgresDirectory(requested)).catch(error => {
     if (!(error instanceof SpringCatalogUnavailable)) throw error
     console.error('Spring catalog unavailable')
