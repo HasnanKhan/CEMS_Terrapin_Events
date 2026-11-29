@@ -46,6 +46,12 @@ Source baseline [`1f5a1ec`](https://github.com/HasnanKhan/CEMS_Terrapin_Events/c
 
 The live smoke check used existing demo accounts. The approval, registration, and cancellation writes were exercised against disposable databases. Use the [README test commands](../README.md#prototype-verification) to rerun checks.
 
+### Submission preflight
+
+On November 29, 2026, the live sign-in and sign-out checks passed for the Demo Coordinator, Event Administrator, Student, and System Administrator. The coordinator reached the Create event form. The event administrator reached Approvals and rosters, and the student reached My Events and Inbox. The event administrator was denied Accounts. The system administrator reached Accounts, while Organize and Approvals were restricted. The live System Administrator grant took effect in the signed-in session and wrote a role-change audit record. [Demo walkthrough](live-demo.md#live-workflow) · [Role grant, removal, and deactivation tests](../tests/browser/account-access.spec.js)
+
+The coordinator also created and submitted one fictional fallback event for the presentation. The event administrator saw it in Approvals, and the public event page was unavailable to a guest while it was pending.
+
 <details>
 <summary>Earlier acceptance runs and the Spring production rollout</summary>
 
@@ -242,8 +248,8 @@ The major patterns demonstrated are repository, controller/service separation, S
 | Source, backend, configuration, and README | [Public GitHub repository](https://github.com/HasnanKhan/CEMS_Terrapin_Events) · [Repository map](../README.md#repository-map) |
 | Traceability and test evidence | [Architecture matrix](#architecture-conformance) · [Requirements results](#functional-requirements) · [Quality results](#nonfunctional-requirements) |
 | Code dependencies, generated files, and managed services | [Dependency and provenance notes](README.md#dependencies-and-generated-files) · [Vercel routing](../vercel.json) · [Neon configuration](../neon.ts) |
-| Approved final SAD and SADD | Include the approved course documents with the final baseline. Their publication remains a submission decision. |
-| Grading attachments and submission | Verify the separate Canvas rubric and outline, the presentation materials, the repository-access PDF with the final SHA or tag, instructor access confirmation, and Canvas submission separately. |
+| Approved final SAD and SADD | **Pending.** The repository needs the team-approved versions that reflect the deployed design and documented deviations. |
+| Grading attachments and submission | Confirm the separate Canvas rubric and outline, presentation materials, and upload. The repository-access PDF identifies the public GitHub commit and its verification runs. |
 
 ## Defect and follow-up log
 

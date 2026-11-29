@@ -2,7 +2,7 @@
 
 [Open Terrapin Events](https://cemsterrapinevents.vercel.app) · [Live workflow](#live-workflow) · [Find source files](README.md) · [Traceability matrix](prototype-verification.md#architecture-conformance)
 
-Use the live site as the main demo. Keep the administrator and attendee in separate browser profiles so their sessions stay distinct. Share a window after signing in. Use the fictional credentials distributed privately by the team.
+Use the live site as the main demo. Sign in with the fictional accounts in separate browser profiles before sharing the screen. Keep the credentials in the team’s private handoff.
 
 ## 30-minute presentation
 
@@ -10,7 +10,7 @@ Use the live site as the main demo. Keep the administrator and attendee in separ
 | --- | --- |
 | 3 min | Explain the campus event problem, target roles, and prototype scope. Point out that notifications are simulated through the in-app inbox. |
 | 5 min | Walk through the hosted request path and the SAD deployment diagram. Explain where Vercel, Next.js, Spring Boot, and Neon fit. |
-| 9 min | Run the administrator and attendee workflows below. Trace one transition to the implementation. |
+| 9 min | Follow one event from organizer draft through approval, registration, and roster. Trace one transition to the implementation. |
 | 7 min | Open the conformance matrix and demonstrate the tests behind concurrency, access control, and failover. Explain what each test establishes and where it ran. |
 | 4 min | Discuss the design trade-offs, significant deviations, and lessons learned. |
 | 2 min | Reserve time for questions. |
@@ -19,17 +19,22 @@ Use the live site as the main demo. Keep the administrator and attendee in separ
 
 Complete these checks before presenting.
 
-- Check the health endpoint and sign in with both fictional demo accounts in separate browser profiles. [Health](https://cemsterrapinevents.vercel.app/api/health) · [Sign-in page](https://cemsterrapinevents.vercel.app/?view=login)
-- Confirm that Approvals contains a pending event with an open deadline. Have an organizer submit a fictional draft if the queue is empty. Save it for the demo. [Approval queue](https://cemsterrapinevents.vercel.app/?view=queue)
-- Pick a published event with a seat that the attendee can register for if you need a fallback. Rehearse writes against isolated data.
+- Check live health and open the Organizer, Event Administrator, and Student profiles. Open the separate System Administrator profile if you plan to show permissions. [Health](https://cemsterrapinevents.vercel.app/api/health) · [Sign-in page](https://cemsterrapinevents.vercel.app/?view=login)
+- Keep a pending fictional event with an open deadline for a shorter approval walkthrough. Pick a published event with an open seat as a registration fallback. Rehearse writes against isolated data. [Approval queue](https://cemsterrapinevents.vercel.app/?view=queue)
 
 | On screen | Explain |
 | --- | --- |
-| As the administrator, open **Approvals** and publish the prepared fictional event. | FR-16 moves the event from Pending to Published. Spring checks the reviewer’s role. PostgreSQL commits the status, organizer’s inbox notice, and audit record together. [Approval service](../backend/src/main/java/edu/umd/cems/event/ApprovalService.java) · [Approval function](../backend/sql/approval-grants.sql) |
+| In **Organizer**, create and submit a fictional event with a future date and open deadline. Find it in **Approvals** as the event administrator. | FR-11–15 cover the draft and submission. The event stays out of the public Explore view until approval. [Event management service](../backend/src/main/java/edu/umd/cems/event/EventService.java) |
+| In **Approvals**, publish the event. Open the organizer’s **Inbox** to show the approval notice. | FR-16 moves the event from Pending to Published. Spring checks the reviewer’s role. PostgreSQL commits the status, organizer’s inbox notice, and audit record together. [Approval service](../backend/src/main/java/edu/umd/cems/event/ApprovalService.java) · [Approval function](../backend/sql/approval-grants.sql) |
 | Find the published event in **Explore**. As the student, register and open **My events** and **Inbox**. | FR-26–30, FR-37, FR-39 and FR-45. The Next.js adapter calls Spring. PostgreSQL locks the event row and writes the registration and simulated notification in the same transaction. [Registration service](../backend/src/main/java/edu/umd/cems/registration/RegistrationService.java) · [Registration SQL](../backend/sql/registration-grants.sql) |
 | As the administrator, open the event roster. Show the student view of the same event. | The roster returns attendee data only to an administrator or the owning organizer. Show the role-and-ownership test for the full access matrix. [Roster service](../backend/src/main/java/edu/umd/cems/registration/RosterService.java) · [Browser role matrix](../tests/browser/role-visibility.spec.js) |
 
-If the approval queue is empty, use a published event for the attendee workflow and show the draft-to-published transition with the [Spring approval integration test](../backend/src/test/java/edu/umd/cems/ApprovalHttpTest.java). Keep the [waitlist promotion workflow](../tests/browser/mvp.spec.js) available for the cancellation and promotion sequence.
+The Demo Coordinator can create drafts because its bootstrap account has the Organizer role. It also has Administrator and System Administrator. Use the separate event administrator session for approval to show the distinct role checks.
+
+### Optional permission and waitlist examples
+
+- **Permissions.** Open Accounts as the system administrator and show the available role controls on a fictional record. In the event administrator profile, open the same link to show **Access restricted**. CI exercises granting a role, removing it, and deactivating the account. [Accounts](https://cemsterrapinevents.vercel.app/?view=accounts) · [Browser coverage](../tests/browser/account-access.spec.js)
+- **Waitlist.** With a full fictional event, have the student join the waitlist. Cancel a confirmed registration from its holder’s profile. Show the promoted student’s confirmation and Inbox notice. [Browser workflow](../tests/browser/mvp.spec.js)
 
 ## Architecture and validation to show alongside the site
 

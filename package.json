@@ -16,7 +16,7 @@
     "test:browser": "playwright test"
   },
   "engines": {
-    "node": "22.x"
+    "node": "^22.13.0"
   },
   "dependencies": {
     "@neon/config": "^1.14.4",

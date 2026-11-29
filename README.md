@@ -22,7 +22,7 @@ In production, **Next.js on Vercel** renders the UI and routes requests to a **p
 
 For a production-like stack with its own sample data, follow the [Docker Compose demo](backend/README.md#docker-compose-demo).
 
-For Next.js development, use **Node.js 22** and a local PostgreSQL database. If you need one, start PostgreSQL 16 with Docker.
+For Next.js development, use **Node.js 22.13 or later in the 22.x series** and a local PostgreSQL database. If you need one, start PostgreSQL 16 with Docker.
 
 ```sh
 docker run --name terrapin-postgres -d -p 127.0.0.1:5432:5432 \
