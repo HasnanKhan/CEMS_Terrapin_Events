@@ -152,7 +152,7 @@ Check `/api/health` for Spring readiness. Verify moderator and student sign-in, 
 
 ### Production rollout
 
-The [root production configuration](../vercel.json) deploys Next.js and Spring with private service routing and the existing daily cleanup schedule. After the protected preview passes, apply the same grants to the existing production database and configure production-only runtime credentials.
+The [root production configuration](../vercel.json) deploys Next.js and Spring with private service routing and the existing daily cleanup schedule. The live Vercel project uses the registry-compatible name `cemsterrapinevents`. After the protected preview passes, apply the same grants to the existing production database and configure production-only runtime credentials.
 
 Build a candidate with `vercel deploy --prod --skip-domain` from a committed snapshot. Run the workflow checks against the candidate, then use `vercel promote <deployment-id>`. Retain the previous deployment for rollback. The database schema, password hashes, and session cookies remain compatible. Git-based releases use the same root manifest. [Vercel staged deployments](https://vercel.com/docs/cli/deploying-from-cli#deploying-a-staged-production-build)
 
