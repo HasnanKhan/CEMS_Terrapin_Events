@@ -8,6 +8,7 @@ psql --no-psqlrc --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --set ON_ER
 \getenv approval_password DEMO_APPROVAL_PASSWORD
 \getenv registration_password DEMO_REGISTRATION_PASSWORD
 \getenv events_password DEMO_EVENTS_PASSWORD
+\getenv inbox_password DEMO_INBOX_PASSWORD
 
 select format('CREATE ROLE %I LOGIN NOINHERIT PASSWORD %L', role_name, secret)
 from (values ('terrapin_runtime', :'runtime_password'),
@@ -15,7 +16,8 @@ from (values ('terrapin_runtime', :'runtime_password'),
              ('terrapin_identity', :'identity_password'),
              ('terrapin_approval', :'approval_password'),
              ('terrapin_registration', :'registration_password'),
-             ('terrapin_event', :'events_password')) roles(role_name, secret)
+             ('terrapin_event', :'events_password'),
+             ('terrapin_notification', :'inbox_password')) roles(role_name, secret)
 where not exists (select 1 from pg_roles where rolname = role_name)
 \gexec
 
@@ -27,4 +29,5 @@ where not exists (select 1 from pg_roles where rolname = role_name)
 \i /opt/cems/registration-grants.sql
 \i /opt/cems/registration-reads.sql
 \i /opt/cems/event-management-grants.sql
+\i /opt/cems/notification-grants.sql
 SQL

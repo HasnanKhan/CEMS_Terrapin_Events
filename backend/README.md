@@ -72,6 +72,12 @@ Spring accepts organizer draft creation, draft edits, and submission. The event 
 
 Remove `SPRING_EVENTS_URL` and `SPRING_EVENTS_SERVICE_TOKEN` and redeploy Next.js to use its organizer writes again.
 
+## Stage notification inbox
+
+Apply [the inbox grants](sql/notification-grants.sql) as the database owner after creating the `terrapin_notification` login. Set `CEMS_INBOX_ENABLED=true`, `CEMS_INBOX_DB_URL`, and `CEMS_INBOX_DB_PASSWORD` on Spring. Store a separate 64-character lowercase hexadecimal secret as `CEMS_INBOX_SERVICE_TOKEN` on Spring and `SPRING_INBOX_SERVICE_TOKEN` on Next.js. The Vercel preview binding supplies `SPRING_INBOX_BINDING_URL`. Standalone staging uses `SPRING_INBOX_URL`.
+
+After confirming a seat or promoting a waitlisted attendee, sign in as that attendee and open Inbox. Spring returns the latest 100 messages for the active session's account. To roll back the integration, remove `SPRING_INBOX_URL` and `SPRING_INBOX_SERVICE_TOKEN` from Next.js and redeploy.
+
 ## Docker Compose demo
 
 The local stack runs Next.js, two Spring Boot instances, PostgreSQL 16, and an Nginx HTTPS gateway. Next.js sends catalog, session, and approval requests through the gateway to either Spring instance. Only Nginx binds to host ports, and those ports bind to loopback. PostgreSQL and the application containers stay on Docker networks.
