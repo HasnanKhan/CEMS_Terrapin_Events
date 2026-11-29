@@ -24,7 +24,7 @@ When upgrading an existing Spring catalog database, take the Spring instance out
 
 Start Spring against the same PostgreSQL database as the staging Next.js app, using the separate catalog login. Set `SPRING_CATALOG_URL` in the Next.js server environment to the Spring origin. For local development use `http://127.0.0.1:8080`. Hosted staging requires an HTTPS origin. Restart Next.js after changing it.
 
-This setting switches the Explore event list and venue filter to Spring. Event details and protected writes use their existing Next.js services. If Spring is unavailable, Explore shows a temporary error. Clear the setting and restart or redeploy Next.js to switch the listing back to PostgreSQL reads through Next.js.
+This setting switches the Explore event list and venue filter to Spring. Event detail in the browser continues to use the Next.js service. If Spring is unavailable, Explore shows a temporary error. Clear the setting and restart or redeploy Next.js to switch the listing back to PostgreSQL reads through Next.js.
 
 Monitor Spring's readiness probe separately in staging. The Next.js `/api/health` route checks its PostgreSQL connection.
 
@@ -39,12 +39,23 @@ Use an isolated staging database shared by Next.js and Spring. As the database o
 
 Next.js sends a session digest to `POST /internal/session/resolve` using the service credential. Spring renews the 30-minute idle deadline up to the existing absolute deadline and rejects revoked, expired, and inactive sessions. Next.js still issues and revokes the cookies, and event and account writes still recheck the session inside their transactions. An unavailable session service stops protected requests. To roll back, remove both Next.js session settings and redeploy. Existing sessions remain compatible with the local resolver.
 
-Spring readiness checks the catalog connection. Verify the authenticated session route separately after enabling the identity connection. Keep these settings unset in production until the staging verification is complete. Spring sign-in, protected event and registration writes, and the notification outbox remain migration work.
+Spring readiness checks the catalog connection. Verify the authenticated session route separately after enabling the identity connection. Keep these settings unset in production until staging verification is complete.
+
+## Stage administrator approval
+
+1. Create a separate SQL login named `terrapin_approval` with no role memberships in the shared staging database. Apply [the approval grants](sql/approval-grants.sql) through the database owner's direct connection. The login can execute one database function for approval.
+2. Set `CEMS_APPROVAL_ENABLED=true`, `CEMS_APPROVAL_DB_URL`, and `CEMS_APPROVAL_DB_PASSWORD` on Spring. Use an HTTPS service origin and a JDBC connection with `sslmode=verify-full` in hosted staging. Put credentials in the environment and supply a JDBC URL without credential parameters.
+3. Generate a separate 32-byte service credential encoded as 64 lowercase hexadecimal characters. Set it as `CEMS_APPROVAL_SERVICE_TOKEN` on Spring and `SPRING_APPROVAL_SERVICE_TOKEN` on Next.js. Set `SPRING_APPROVAL_URL` to the Spring origin. Keep the route behind the staging service boundary and omit sensitive headers from request logs.
+4. Restart both services. Sign in as a staging administrator and approve a disposable pending event. Verify the event appears in Explore and a staging student can register. Spring readiness covers the catalog data source. This smoke test checks the approval connection.
+
+The Next.js server calls `POST /api/events/{id}/decision` with `{"decision":"approve"}`, the service bearer, and a session digest. Spring handles the approval request and returns a result used by the Next.js form. PostgreSQL rechecks the active administrator session and event deadline, serializes competing approvals, and commits publication and its audit entry together. Only the approval action is part of this MVP endpoint.
+
+If a request fails after it reaches Spring, the form asks the administrator to refresh and check the event status. To roll back the integration, remove both Next.js approval settings and redeploy. The existing Next.js implementation reads the same state.
 
 ## Verify
 
-Apply the [catalog fixtures](src/test/resources/catalog-fixtures.sql) followed by the [session fixtures](src/test/resources/session-fixtures.sql) as the owner of a fresh disposable local PostgreSQL database with the schema and both sets of grants. Run `./mvnw clean verify` from `backend` with the catalog and identity settings above. Supply `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` for the disposable fixture so the tests can verify the stored expiry deadlines. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service. Spring and Hibernate schema initialization remain disabled.
+Create a fresh disposable local PostgreSQL database with the schema and the catalog, identity, and approval logins and grants above. Apply the [catalog](src/test/resources/catalog-fixtures.sql), [session](src/test/resources/session-fixtures.sql), and [approval fixtures](src/test/resources/approval-fixtures.sql) in that order as the database owner. Run `./mvnw clean verify` from `backend` with the three database connections and both service credentials. The Java tests enable the protected routes for their test contexts. Set `CEMS_TEST_DB_OWNER_USER` and `CEMS_TEST_DB_OWNER_PASSWORD` to the disposable database owner so the tests can inspect and exercise database state. GitHub Actions runs the same checks on an isolated PostgreSQL 16 service.
 
 JaCoCo enforces 80% aggregate Java source line coverage across the Maven test run, including PostgreSQL integration tests. A line is covered when the tests execute an instruction mapped to it. Branch coverage appears in the report. Open `target/site/jacoco/index.html` locally or download the `spring-coverage` artifact from GitHub Actions for the HTML and XML reports.
 
-The Spring CI workflow runs Chromium against both services. The first test uses a separate Next.js database to verify that Explore gets its results from Spring. The workflow then runs event and registration journeys, account access checks, and registration and roster API tests with both services sharing one disposable database and Spring resolving authenticated sessions. It finishes with an outage check with Spring stopped. Failed browser runs retain traces and the Spring process log for seven days. Node and browser fixtures require plain loopback database URLs.
+The Spring CI workflow runs Chromium against both services. The first test uses a separate Next.js database to verify that Explore gets its results from Spring. The shared-database browser run exercises Java-backed session resolution and publishing, event registration, account access, and roster API behavior. The final check stops Spring and verifies the directory's outage message. Failed browser runs retain traces and the Spring process log for seven days. Node and browser fixtures require plain loopback database URLs.

@@ -75,6 +75,8 @@ class CatalogHttpTest {
         assertThat(http.postForEntity("/api/events", null, String.class).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(http.postForEntity("/internal/session/resolve", null, String.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(http.postForEntity("/api/events/820015/decision", null, String.class).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
