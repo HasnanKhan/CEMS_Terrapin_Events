@@ -6,6 +6,7 @@ import { authenticate, currentUser, signOut, updateAccount } from '../lib/auth.j
 import { changeEvent, saveDraft } from '../lib/event/service.js'
 import { cancelRegistration, register, updateCapacity } from '../lib/registration/service.js'
 import { formText, optionalId, Problem } from '../lib/input.js'
+import { authorizeAction } from './action-policy.js'
 import { feedbackRedirect } from './feedback.js'
 import { actionDestination, authPath, browseFilters } from './navigation.js'
 
@@ -24,6 +25,7 @@ export async function submit(action, target, destination, previous, form) {
       path = '/'
     } else {
       const user = await currentUser({ forWrite: true })
+      await authorizeAction(user, action, target)
       switch (action) {
         case 'save': {
           const id = await saveDraft(user, target, form)

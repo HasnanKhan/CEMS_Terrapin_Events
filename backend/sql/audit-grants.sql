@@ -17,7 +17,8 @@ declare
 begin
     if (case event_outcome
         when 'denied' then event_action in ('page_view', 'event_view', 'roster_view', 'roster_list',
-            'draft_save', 'submit', 'approve', 'capacity', 'registration_create', 'registration_cancel', 'account_update')
+            'draft_save', 'submit', 'approve', 'capacity', 'registration_create', 'registration_cancel', 'account_update',
+            'unknown_action')
         when 'rate_limited' then event_action in ('login', 'signup', 'registration_create', 'registration_cancel')
         when 'invalid' then event_action = 'login'
         else false
@@ -26,7 +27,7 @@ begin
     end if;
     if (case
         when event_action = 'page_view' then event_target in ('my', 'inbox', 'organize', 'queue', 'rosters', 'accounts')
-        when event_action in ('login', 'signup', 'roster_list') then event_target is null
+        when event_action in ('login', 'signup', 'roster_list', 'unknown_action') then event_target is null
         else event_target is null or event_target ~ '^[1-9][0-9]{0,9}$'
     end) is not true then
         return false;

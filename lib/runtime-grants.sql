@@ -12,6 +12,7 @@ grant insert (owner_id,venue_id,title,description,category,host,starts_at,ends_a
 grant insert (event_id,account_id,status), update (status,cancelled_at)
   on public.registrations to terrapin_runtime;
 grant insert (account_id,event_id,kind,message) on public.notifications to terrapin_runtime;
+grant execute on function public.deliver_in_app_notification(integer,integer,text,text) to terrapin_runtime;
 grant insert, update, delete on public.rate_limits to terrapin_runtime;
 grant execute on function public.consume_rate_limit(text,text,integer) to terrapin_runtime;
 
