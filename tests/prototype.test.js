@@ -280,6 +280,22 @@ test('prototype workflows with PostgreSQL', { skip: !process.env.TEST_DATABASE_U
       assert.ok((await events.organizerEvents(organizer)).rows.some(row => row.id === eventId))
     })
 
+    await t.test('reports event contention without creating a registration', async () => {
+      const attendee = await account('busy')
+      const blocker = await database().connect()
+      try {
+        await blocker.query('begin')
+        await blocker.query('select id from events where id=$1 for update', [eventId])
+        await assert.rejects(events.register(attendee, eventId), {
+          code: 'EVENT_BUSY', status: 503, message: 'This event is busy. Try again.'
+        })
+      } finally {
+        await blocker.query('rollback')
+        blocker.release()
+      }
+      assert.equal((await events.registration(attendee, eventId)).rowCount, 0)
+    })
+
     await t.test('sign-out revokes a registration waiting on the event lock', async () => {
       const attendee = await account(16)
       const { token, actor } = await session(attendee.id)
