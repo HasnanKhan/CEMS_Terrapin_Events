@@ -60,7 +60,7 @@ The prototype uses in-app notifications and sample venues. The [requirements and
 
 ## Spring Boot staging
 
-Spring Boot and Java 21 handle MVP workflows in the Docker demo and can be staged as a private Vercel service. Next.js serves the UI and forwards app requests to Spring. PostgreSQL stores accounts, events, registrations and audit records. The public site still uses its current Next.js backend until the Spring deployment is promoted. [Spring Boot setup](backend/README.md)
+Spring Boot and Java 21 handle MVP workflows. Next.js serves the UI and forwards app requests to Spring, which connects to PostgreSQL. The production manifest deploys both services to Vercel and routes public traffic through Next.js. [Spring Boot setup](backend/README.md)
 
 For the technical demo, run Next.js, two Spring Boot instances, Nginx, and PostgreSQL 16 together. The demo uses local TLS, its own sample data, and generated credentials. [Docker Compose demo](backend/README.md#docker-compose-demo)
 
@@ -102,14 +102,14 @@ Errors use the SADD JSON fields `timestamp`, `status`, `code`, `message`, `path`
 
 ## Deploy to Vercel and Neon
 
-1. Prepare a Neon database for the demo. Keep its owner URLs in your local settings and apply the schema with `npm run db:setup`.
-2. Provision the [restricted runtime role](#database-runtime-role) and verify it on an isolated database.
-3. Import the repo into [Vercel](https://vercel.com/new) using the Next.js preset. Set Production `DATABASE_URL` to the restricted pooled URL, then deploy. Use a separate database or branch for Preview deployments.
+1. Prepare a Neon database. Keep its direct owner URL in the maintenance environment and apply the schema with `npm run db:setup`.
+2. Apply the Spring grants and configure separate role passwords and service tokens. Verify the stack on an isolated Neon branch. [Spring configuration](backend/README.md)
+3. Deploy the root Vercel Services manifest and verify the candidate before promotion. [Production rollout](backend/README.md#production-rollout)
 4. Check `/api/health` and run the demo journey with fictional records.
 
 Review the [Vercel plan limits](https://vercel.com/docs/plans/hobby) and [Neon pooling guidance](https://neon.com/docs/connect/connection-pooling) for hosted deployments.
 
-### Database runtime role
+### Next.js fallback runtime role
 
 Run `npm run db:provision-runtime` once after schema setup. It uses the locally configured owner URLs and writes the restricted pooled URL to the ignored `.env.runtime.local` file. The command requires a new role and credential file. Keep the schema owner’s direct URL in your maintenance environment.
 
@@ -124,7 +124,7 @@ For an existing deployment, apply the schema and the updated registration grants
 - **Registration integrity.** Registration, cancellation, and capacity changes use the same PostgreSQL event row lock with a 1.5-second timeout. Cancellation retains its row and timestamp. Seat changes, waitlist promotions, and inbox records commit together.
 - **Daily cleanup.** Set a random server-only `CRON_SECRET` in the Vercel Production environment before deploying. Vercel calls the cleanup route once a day during the 09:00 UTC hour. Each call removes up to 1,000 expired sessions and 1,000 rate-limit counters inactive for over an hour. Verify the first successful invocation in the Vercel logs. [Vercel cron setup](https://vercel.com/docs/cron-jobs/manage-cron-jobs)
 - **Audit and recovery.** Retain audit history for at least a year and monitor daily backups. Record restore time and data loss from an isolated restore drill.
-- **Readiness.** Next.js `GET /api/health` returns HTTP 200 when it can reach PostgreSQL and HTTP 503 when it cannot. Staging Spring readiness is checked separately. Set a monitoring interval that fits the database compute budget.
+- **Readiness.** In the full stack, `GET /api/health` checks Spring readiness through the private binding. It returns HTTP 503 if the check fails.
 - **Release checks.** Pull requests into `main` require the PostgreSQL and Chromium check and the Java 21 and PostgreSQL check. The [GitHub ruleset definition](.github/main-release-ruleset.json) records the required jobs and branch protections. Preview deploys use the separate `pr-preview` Neon branch with a restricted runtime login. Apply Preview schema changes from a maintenance environment.
 - **Browser policy.** Each rendered application view receives a fresh script nonce. Static error responses keep a baseline policy. Test sign-in and event workflows after changes to hydration, scripts, or styles.
 
