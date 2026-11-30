@@ -2,7 +2,7 @@
 
 Terrapin Events is a University of Maryland course prototype for campus events. Students browse, register, join waitlists, and see updates in their inbox. Organizers submit events and manage rosters and capacity. Administrators review submissions and publish events.
 
-[Live site](https://cemsterrapinevents.vercel.app) · [Demo guide](docs/live-demo.md) · [Traceability matrix](docs/prototype-verification.md#architecture-conformance) · [Documentation index](docs/README.md)
+[Software Architecture Document (PDF)](docs/SAD.pdf) · [Software Architecture and Detailed Design (PDF)](docs/SADD.pdf)
 
 ## Repository map
 
