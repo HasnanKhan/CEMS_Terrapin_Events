@@ -93,4 +93,4 @@ Use a signed-in demo account’s `terrapin_session` cookie. Send the app’s exa
 
 ## AI-assisted development
 
-The team used AI tools to help implement the prototype, write tests, and prepare documentation. The team made the architecture decisions and reviewed and verified the submitted work.
+The team used AI coding tools to assist with implementing the prototype. The team reviewed and verified the resulting code.
