@@ -2,8 +2,6 @@
 
 Terrapin Events is a campus event management prototype built for ENPM 613 at the University of Maryland. Organizers draft and submit events, event administrators approve and publish them, and students register or join a waitlist. Students see confirmations and promotions in their inbox.
 
-**AI-assisted development.** The team used AI tools to help implement the prototype, write tests, and prepare documentation. The team made the architecture decisions and reviewed and verified the submitted work.
-
 ## Architecture
 
 In production, the browser reaches **Next.js on Vercel**. Next.js calls a **private Spring Boot container**, which reads and writes **Neon PostgreSQL** using restricted database roles. Vercel handles public HTTPS, service routing, and scheduled cleanup.
@@ -29,7 +27,7 @@ The local Docker Compose demo uses **Nginx** and two Spring instances to demonst
 - [Software Architecture and Detailed Design (SADD)](docs/SADD.pdf)
 - The traceability matrix is in `docs/prototype-verification.md`.
 
-See the [dependency and provenance notes](docs/README.md#dependencies-and-generated-files) for generated files, managed services, and AI-assisted development.
+See the [dependency and provenance notes](docs/README.md#dependencies-and-generated-files) for generated files and managed services.
 
 ## Run locally
 
@@ -92,3 +90,7 @@ Use a signed-in demo account’s `terrapin_session` cookie. Send the app’s exa
 | `GET /api/events/{id}/roster` | An organizer reads their own event roster. An administrator can read any event roster. |
 
 [API acceptance tests](tests/browser/mvp-api.spec.js) · [Load results](docs/load-verification.md) · [Recovery evidence](docs/recovery-verification.md)
+
+## AI-assisted development
+
+The team used AI tools to help implement the prototype, write tests, and prepare documentation. The team made the architecture decisions and reviewed and verified the submitted work.
