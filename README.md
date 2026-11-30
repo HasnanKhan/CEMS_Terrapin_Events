@@ -2,6 +2,8 @@
 
 Terrapin Events is a campus event management prototype built for ENPM 613 at the University of Maryland. Organizers draft and submit events, event administrators approve and publish them, and students register or join a waitlist. Students see confirmations and promotions in their inbox.
 
+**AI-assisted development.** The team used AI tools to help implement the prototype, write tests, and prepare documentation. The team made the architecture decisions and reviewed and verified the submitted work.
+
 ## Architecture
 
 In production, the browser reaches **Next.js on Vercel**. Next.js calls a **private Spring Boot container**, which reads and writes **Neon PostgreSQL** using restricted database roles. Vercel handles public HTTPS, service routing, and scheduled cleanup.
